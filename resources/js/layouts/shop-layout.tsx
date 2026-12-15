@@ -2,11 +2,13 @@ import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { dashboard, home, login } from '@/routes';
+import { index as cart } from '@/routes/cart';
 import { index } from '@/routes/products';
 
 export default function ShopLayout({ children }: { children: ReactNode }) {
-    const { name, auth } = usePage().props;
-    const linkClass = 'rounded-md px-3 py-2 hover:bg-accent';
+    const { name, auth, cartCount } = usePage().props;
+    const linkClass =
+        'rounded-md px-2 py-2 whitespace-nowrap hover:bg-accent sm:px-3';
 
     return (
         <div className="flex min-h-svh flex-col">
@@ -25,6 +27,9 @@ export default function ShopLayout({ children }: { children: ReactNode }) {
                     >
                         <Link href={index()} className={linkClass}>
                             Shop
+                        </Link>
+                        <Link href={cart()} className={linkClass}>
+                            Cart{cartCount > 0 && ` (${cartCount})`}
                         </Link>
                         {auth.user ? (
                             <Link href={dashboard()} className={linkClass}>

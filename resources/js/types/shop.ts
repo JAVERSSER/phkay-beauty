@@ -47,3 +47,34 @@ export type ProductDetail = {
     category: Pick<Category, 'id' | 'name' | 'slug'>;
     variants: ProductVariant[];
 };
+
+export type CartLine = {
+    variant_id: number;
+    quantity: number;
+    stock: number;
+    /** Price of one item, in cents. */
+    price: number;
+    variant_name: string;
+    color: string;
+    product_name: string;
+    slug: string;
+    artwork: Artwork;
+};
+
+export type Order = {
+    id: number;
+    status: string;
+    total: number;
+    name: string;
+    phone: string;
+    address: string;
+    city: string;
+    note: string | null;
+    items: {
+        id: number;
+        product_name: string;
+        variant_name: string;
+        price: number;
+        quantity: number;
+    }[];
+};

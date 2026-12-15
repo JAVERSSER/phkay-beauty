@@ -1,9 +1,14 @@
-import { Head, Link } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { ProductArt } from '@/components/shop/product-art';
 import { ProductGrid } from '@/components/shop/product-card';
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { formatPrice } from '@/lib/money';
 import { cn } from '@/lib/utils';
+import { store } from '@/routes/cart';
 import { index } from '@/routes/products';
 import type { ProductCardData, ProductDetail } from '@/types';
 
@@ -120,6 +125,56 @@ function ProductView({ product, related }: Props) {
                                 ))}
                             </div>
                         </fieldset>
+                    )}
+
+                    {selected && selected.stock > 0 && (
+                        <Form
+                            key={selected.id}
+                            {...store.form()}
+                            options={{ preserveScroll: true }}
+                            className="mt-8"
+                        >
+                            {({ processing, errors }) => (
+                                <>
+                                    <input
+                                        type="hidden"
+                                        name="variant_id"
+                                        value={selected.id}
+                                    />
+                                    <div className="flex items-end gap-3">
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="quantity">
+                                                Quantity
+                                            </Label>
+                                            <Input
+                                                id="quantity"
+                                                name="quantity"
+                                                type="number"
+                                                min={1}
+                                                max={selected.stock}
+                                                defaultValue={1}
+                                                required
+                                                className="h-11 w-20"
+                                            />
+                                        </div>
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
+                                            className="h-11 flex-1 rounded-full sm:max-w-60"
+                                        >
+                                            Add to cart
+                                        </Button>
+                                    </div>
+                                    <InputError
+                                        role="alert"
+                                        className="mt-3"
+                                        message={
+                                            errors.quantity ?? errors.variant_id
+                                        }
+                                    />
+                                </>
+                            )}
+                        </Form>
                     )}
                 </div>
             </div>
