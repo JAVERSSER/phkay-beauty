@@ -12,6 +12,8 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             cartCount: number;
+            /** How many of each variant are in the cart, by variant id. */
+            cartQuantities: Record<number, number>;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

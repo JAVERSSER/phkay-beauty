@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { ProductArt } from '@/components/shop/product-art';
+import { QuickAdd } from '@/components/shop/quick-add';
 import { formatPrice } from '@/lib/money';
 import { show } from '@/routes/products';
 import type { ProductCardData } from '@/types';
@@ -9,6 +10,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
         <Link
             href={show(product.slug)}
             prefetch
+            cacheTags="cart"
             className="group block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
             <div className="relative overflow-hidden rounded-2xl">
@@ -30,7 +32,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
                 <span className="font-semibold text-foreground">
                     {formatPrice(product.price_from)}
                 </span>
-                {product.options > 1 && <span>{product.options} options</span>}
+                {product.variants.length > 1 && (<span>{product.variants.length} options</span>)}
             </p>
         </Link>
     );
@@ -40,8 +42,9 @@ export function ProductGrid({ products }: { products: ProductCardData[] }) {
     return (
         <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
             {products.map((product) => (
-                <li key={product.id}>
+                <li key={product.id} className="flex flex-col">
                     <ProductCard product={product} />
+                    <QuickAdd product={product} />
                 </li>
             ))}
         </ul>

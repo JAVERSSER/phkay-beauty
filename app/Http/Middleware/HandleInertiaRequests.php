@@ -43,6 +43,8 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'cartCount' => fn () => app(Cart::class)->count(),
+            // An object, so an empty cart is {} and not [] in JavaScript.
+            'cartQuantities' => fn () => (object) app(Cart::class)->quantities(),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

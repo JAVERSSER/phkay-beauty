@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { cn } from '@/lib/utils';
+import { useRefreshOnBack } from '@/hooks/use-refresh-on-back';
 import { home, login } from '@/routes';
 import { index as adminOrders } from '@/routes/admin/orders';
 import { index as cart } from '@/routes/cart';
@@ -11,6 +12,7 @@ import { edit as settings } from '@/routes/profile';
 
 export default function ShopLayout({ children }: { children: ReactNode }) {
     const { name, auth, cartCount } = usePage().props;
+    useRefreshOnBack();
     const linkClass =
         'rounded-md px-2 py-2 whitespace-nowrap hover:bg-accent sm:px-3';
 

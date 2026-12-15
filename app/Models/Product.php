@@ -63,9 +63,12 @@ class Product extends Model
     public function scopeForCards(Builder $query): void
     {
         $query->where('is_active', true)
-            ->with('category:id,name,slug')
-            ->withCount('variants')
-            ->withSum('variants', 'stock');
+            ->with([
+                'category:id,name,slug',
+                'variants' => fn ($query) => $query
+                    ->select(['id', 'product_id', 'name', 'price', 'stock'])
+                    ->orderBy('id'),
+            ]);
     }
 
     /**

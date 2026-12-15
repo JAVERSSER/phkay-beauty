@@ -24,7 +24,7 @@ export type ProductCardData = {
     /** Lowest price, in cents. */
     price_from: number;
     category: string | null;
-    options: number;
+    variants: Pick<ProductVariant, 'id' | 'name' | 'price' | 'stock'>[];
     in_stock: boolean;
 };
 

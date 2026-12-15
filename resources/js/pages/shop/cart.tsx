@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Minus, Plus } from 'lucide-react';
+import { Minus, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { ProductArt } from '@/components/shop/product-art';
@@ -21,6 +21,23 @@ export default function Cart({ lines, total }: Props) {
         preserveScroll: true,
         onStart: () => setBusy(true),
         onFinish: () => setBusy(false),
+    };
+
+    const remove = (line: CartLine) =>
+        router.delete(destroy(line.variant_id), options);
+
+    // Jump straight to what is left if stock dropped.
+    const oneLess = ({ quantity, stock }: CartLine) =>
+        Math.min(quantity - 1, stock);
+
+    const takeOne = (line: CartLine) => {
+        const quantity = oneLess(line);
+
+        if (quantity < 1) {
+            remove(line);
+        } else {
+            router.patch(update(line.variant_id), { quantity }, options);
+        }
     };
 
     return (
@@ -75,29 +92,19 @@ export default function Cart({ lines, total }: Props) {
                                         <Button
                                             variant="outline"
                                             size="icon"
-                                            aria-label={`One less ${line.product_name}`}
-                                            disabled={
-                                                busy || line.quantity <= 1
+                                            aria-label={
+                                                oneLess(line) < 1
+                                                    ? `Remove ${line.product_name}`
+                                                    : `One less ${line.product_name}`
                                             }
-                                            onClick={() =>
-                                                router.patch(
-                                                    update(line.variant_id),
-                                                    {
-                                                        // Jump straight to what is left if stock dropped.
-                                                        quantity: Math.max(
-                                                            1,
-                                                            Math.min(
-                                                                line.quantity -
-                                                                    1,
-                                                                line.stock,
-                                                            ),
-                                                        ),
-                                                    },
-                                                    options,
-                                                )
-                                            }
+                                            disabled={busy}
+                                            onClick={() => takeOne(line)}
                                         >
-                                            <Minus />
+                                            {oneLess(line) < 1 ? (
+                                                <Trash2 />
+                                            ) : (
+                                                <Minus />
+                                            )}
                                         </Button>
                                         <span className="w-8 text-center">
                                             {line.quantity}
@@ -128,12 +135,7 @@ export default function Cart({ lines, total }: Props) {
                                             className="ml-auto"
                                             aria-label={`Remove ${line.product_name}`}
                                             disabled={busy}
-                                            onClick={() =>
-                                                router.delete(
-                                                    destroy(line.variant_id),
-                                                    options,
-                                                )
-                                            }
+                                            onClick={() => remove(line)}
                                         >
                                             Remove
                                         </Button>

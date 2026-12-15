@@ -2,9 +2,9 @@ import { Form, Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { ProductArt } from '@/components/shop/product-art';
 import { ProductGrid } from '@/components/shop/product-card';
+import { QuantityInput } from '@/components/shop/quantity-input';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatPrice } from '@/lib/money';
 import { cn } from '@/lib/utils';
@@ -141,26 +141,21 @@ function ProductView({ product, related }: Props) {
                                         name="variant_id"
                                         value={selected.id}
                                     />
-                                    <div className="flex items-end gap-3">
+                                    <div className="flex flex-wrap items-end gap-3">
                                         <div className="grid gap-2">
                                             <Label htmlFor="quantity">
                                                 Quantity
                                             </Label>
-                                            <Input
+                                            <QuantityInput
                                                 id="quantity"
                                                 name="quantity"
-                                                type="number"
-                                                min={1}
                                                 max={selected.stock}
-                                                defaultValue={1}
-                                                required
-                                                className="h-11 w-20"
                                             />
                                         </div>
                                         <Button
                                             type="submit"
                                             disabled={processing}
-                                            className="h-11 flex-1 rounded-full sm:max-w-60"
+                                            className="h-11 min-w-36 flex-1 rounded-full sm:max-w-60"
                                         >
                                             Add to cart
                                         </Button>
