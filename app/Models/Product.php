@@ -27,6 +27,9 @@ class Product extends Model
     /** @use HasFactory<ProductFactory> */
     use HasFactory;
 
+    /** Built-in illustrations, drawn in product-art.tsx. */
+    public const ARTWORKS = ['bottle', 'dropper', 'tube', 'jar', 'compact', 'lipstick', 'brush', 'pouch'];
+
     /** Use the readable slug in URLs. */
     public function getRouteKeyName(): string
     {

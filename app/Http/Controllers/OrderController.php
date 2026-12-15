@@ -9,6 +9,21 @@ use Inertia\Response;
 
 class OrderController extends Controller
 {
+    /** The customer's own orders, newest first. */
+    public function index(Request $request): Response
+    {
+        $orders = Order::query()
+            ->where('user_id', $request->user()?->id)
+            ->withSum('items', 'quantity')
+            ->latest()
+            ->latest('id')
+            ->paginate(10);
+
+        return Inertia::render('shop/orders', [
+            'orders' => $this->page($orders, fn (Order $order): array => $order->summary()),
+        ]);
+    }
+
     public function show(Request $request, Order $order): Response
     {
         // 404 instead of 403, so nobody can discover which orders exist.
@@ -17,7 +32,7 @@ class OrderController extends Controller
         $order->load('items:id,order_id,product_name,variant_name,price,quantity');
 
         return Inertia::render('shop/order', [
-            'order' => $order->only(['id', 'status', 'total', 'name', 'phone', 'address', 'city', 'note', 'items']),
+            'order' => $order->only(['id', 'status', 'total', 'name', 'phone', 'address', 'city', 'note', 'items', 'created_at']),
         ]);
     }
 }

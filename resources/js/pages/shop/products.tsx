@@ -1,11 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Search } from 'lucide-react';
+import { Pagination } from '@/components/pagination';
 import { ProductGrid } from '@/components/shop/product-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { index } from '@/routes/products';
-import type { Category, ProductCardData } from '@/types';
+import type { Category, Paginated, ProductCardData } from '@/types';
 
 type Filters = {
     q: string;
@@ -15,14 +16,7 @@ type Filters = {
 };
 
 type Props = {
-    products: {
-        data: ProductCardData[];
-        total: number;
-        current_page: number;
-        last_page: number;
-        prev_url: string | null;
-        next_url: string | null;
-    };
+    products: Paginated<ProductCardData>;
     categories: Category[];
     filters: Filters;
 };
@@ -170,30 +164,7 @@ export default function Products({ products, categories, filters }: Props) {
                 </div>
             )}
 
-            {products.last_page > 1 && (
-                <nav
-                    aria-label="Pages"
-                    className="mt-12 flex items-center justify-center gap-4 text-sm"
-                >
-                    <PageLink url={products.prev_url}>Previous</PageLink>
-                    <span>
-                        Page {products.current_page} of {products.last_page}
-                    </span>
-                    <PageLink url={products.next_url}>Next</PageLink>
-                </nav>
-            )}
+            <Pagination page={products} />
         </div>
-    );
-}
-
-function PageLink({ url, children }: { url: string | null; children: string }) {
-    return url ? (
-        <Button asChild variant="outline">
-            <Link href={url}>{children}</Link>
-        </Button>
-    ) : (
-        <Button variant="outline" disabled>
-            {children}
-        </Button>
     );
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\HomeController;
@@ -21,11 +22,17 @@ Route::delete('cart/{variant}', [CartController::class, 'destroy'])->name('cart.
 Route::middleware('auth')->group(function () {
     Route::get('checkout', [CheckoutController::class, 'create'])->name('checkout.create')->block();
     Route::post('checkout', [CheckoutController::class, 'store'])->name('checkout.store')->block();
+    Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
 });
 
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+// Login and registration send people here.
+Route::redirect('dashboard', '/orders')->middleware('auth')->name('dashboard');
+
+Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::redirect('/', '/admin/orders')->name('home');
+    Route::resource('orders', Admin\OrderController::class)->only(['index', 'show', 'update']);
+    Route::resource('products', Admin\ProductController::class)->except(['show', 'destroy']);
 });
 
 require __DIR__.'/settings.php';

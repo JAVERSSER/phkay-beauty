@@ -22,7 +22,7 @@ class ProductFactory extends Factory
             'name' => $name,
             'slug' => Str::slug($name).'-'.Str::lower(Str::random(8)),
             'description' => fake()->paragraph(),
-            'artwork' => fake()->randomElement(['bottle', 'dropper', 'tube', 'jar', 'compact', 'lipstick', 'brush', 'pouch']),
+            'artwork' => fake()->randomElement(Product::ARTWORKS),
             'color' => fake()->hexColor(),
             'price_from' => fake()->numberBetween(200, 4000),
             'is_active' => true,

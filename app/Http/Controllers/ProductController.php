@@ -38,14 +38,7 @@ class ProductController extends Controller
             ->withQueryString();
 
         return Inertia::render('shop/products', [
-            'products' => [
-                'data' => ProductCardResource::collection($products->items())->resolve(),
-                'total' => $products->total(),
-                'current_page' => $products->currentPage(),
-                'last_page' => $products->lastPage(),
-                'prev_url' => $products->previousPageUrl(),
-                'next_url' => $products->nextPageUrl(),
-            ],
+            'products' => $this->page($products, fn (Product $product): array => ProductCardResource::make($product)->resolve()),
             'categories' => Category::query()->orderBy('position')->get(['id', 'name', 'slug', 'description']),
             'filters' => $filters,
         ]);

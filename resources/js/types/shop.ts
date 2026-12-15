@@ -61,9 +61,34 @@ export type CartLine = {
     artwork: Artwork;
 };
 
+export type Paginated<T> = {
+    data: T[];
+    total: number;
+    current_page: number;
+    last_page: number;
+    prev_url: string | null;
+    next_url: string | null;
+};
+
+export type OrderStatus =
+    | 'pending'
+    | 'confirmed'
+    | 'shipped'
+    | 'delivered'
+    | 'cancelled';
+
+export type OrderSummaryRow = {
+    id: number;
+    status: OrderStatus;
+    total: number;
+    created_at: string;
+    items: number;
+};
+
 export type Order = {
     id: number;
-    status: string;
+    status: OrderStatus;
+    created_at: string;
     total: number;
     name: string;
     phone: string;

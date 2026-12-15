@@ -1,9 +1,13 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
-import { dashboard, home, login } from '@/routes';
+import { cn } from '@/lib/utils';
+import { home, login } from '@/routes';
+import { index as adminOrders } from '@/routes/admin/orders';
 import { index as cart } from '@/routes/cart';
+import { index as orders } from '@/routes/orders';
 import { index } from '@/routes/products';
+import { edit as settings } from '@/routes/profile';
 
 export default function ShopLayout({ children }: { children: ReactNode }) {
     const { name, auth, cartCount } = usePage().props;
@@ -19,7 +23,10 @@ export default function ShopLayout({ children }: { children: ReactNode }) {
                         className="flex items-center gap-2 font-display text-lg font-bold whitespace-nowrap"
                     >
                         <AppLogoIcon className="size-6 fill-star" />
-                        {name}
+                        {/* Signed-in menus are longer, so phones show only the star. */}
+                        <span className={cn(auth.user && 'max-sm:sr-only')}>
+                            {name}
+                        </span>
                     </Link>
                     <nav
                         aria-label="Main"
@@ -32,9 +39,26 @@ export default function ShopLayout({ children }: { children: ReactNode }) {
                             Cart{cartCount > 0 && ` (${cartCount})`}
                         </Link>
                         {auth.user ? (
-                            <Link href={dashboard()} className={linkClass}>
-                                Account
-                            </Link>
+                            <>
+                                <Link href={orders()} className={linkClass}>
+                                    Orders
+                                </Link>
+                                {auth.user.is_admin ? (
+                                    <Link
+                                        href={adminOrders()}
+                                        className={linkClass}
+                                    >
+                                        Admin
+                                    </Link>
+                                ) : (
+                                    <Link
+                                        href={settings()}
+                                        className={linkClass}
+                                    >
+                                        Settings
+                                    </Link>
+                                )}
+                            </>
                         ) : (
                             <Link href={login()} className={linkClass}>
                                 Log in
