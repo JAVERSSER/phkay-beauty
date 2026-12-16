@@ -70,7 +70,8 @@ return [
         'token' => env('TELEGRAM_GATEWAY_TOKEN'),
     ],
 
-    // A made-up phone that always gets the same login code and no message.
+    // A made-up phone that always gets the same login code and no message. With the
+    // number "any", every phone does, for making many test customers.
     // Only works on a developer's computer (APP_ENV=local) and in tests.
     'fake_phone' => [
         'number' => env('FAKE_PHONE_NUMBER'),

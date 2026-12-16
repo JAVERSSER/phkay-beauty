@@ -195,3 +195,26 @@ test('the fake phone gets a real message on the real site', function () {
 
     Http::assertSentCount(1);
 });
+
+test('with the fake number any, every phone logs in with the fixed code and gets its own account', function () {
+    config(['services.fake_phone' => ['number' => 'any', 'code' => '123456']]);
+
+    foreach (['012 345 678', '096 123 4567'] as $phone) {
+        $this->post(route('phone-login.store'), ['phone' => $phone])->assertRedirect(route('phone-login.code'));
+        $this->post(route('phone-login.verify'), ['code' => '123456'])->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs(User::query()->where('phone', PhoneNumber::normalize($phone))->sole());
+        $this->post(route('logout'));
+    }
+
+    Http::assertNothingSent();
+});
+
+test('the fake number any changes nothing on the real site', function () {
+    config(['services.fake_phone' => ['number' => 'any', 'code' => '123456']]);
+    app()->detectEnvironment(fn () => 'production');
+
+    expect(app(LoginCode::class)->isFake('+85512345678'))->toBeFalse();
+    app(LoginCode::class)->send('+85512345678');
+
+    Http::assertSentCount(1);
+});

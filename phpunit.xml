@@ -32,5 +32,8 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- Tests that need the fake phone set it themselves, whatever .env says. -->
+        <env name="FAKE_PHONE_NUMBER" value=""/>
+        <env name="FAKE_PHONE_CODE" value=""/>
     </php>
 </phpunit>

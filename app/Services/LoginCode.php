@@ -29,12 +29,14 @@ class LoginCode
         return $this->session->get(self::SESSION_KEY.'.phone');
     }
 
-    /** The made-up phone for trying the login. Never works on the real site. */
+    /** The made-up phone for trying the login, or every phone when it is "any". Never works on the real site. */
     public function isFake(string $phone): bool
     {
+        $number = config('services.fake_phone.number');
+
         return app()->environment('local', 'testing')
             && filled(config('services.fake_phone.code'))
-            && $phone === config('services.fake_phone.number');
+            && ($number === 'any' || $phone === $number);
     }
 
     public function send(string $phone): void
