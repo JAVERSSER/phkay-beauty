@@ -90,7 +90,7 @@ export default function SocialLogin() {
                             />
                             <Button className="h-12" disabled={processing}>
                                 {processing && <Spinner />}
-                                Send code by SMS
+                                Send code to Telegram
                             </Button>
                         </>
                     )}

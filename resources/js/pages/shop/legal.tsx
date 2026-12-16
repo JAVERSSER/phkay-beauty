@@ -24,7 +24,7 @@ const pages: Record<
             'We fill in your last delivery details the next time you order.',
             'We keep your cart for your next visit: in your account, or in a cookie for 30 days if you are not logged in.',
             'When you log in with Telegram or Google, we receive your name, picture and account ID. Google also shares your email address, and Telegram your phone number if you allow it.',
-            'When you log in with your phone number, we send it to PlasGate, who delivers the code by SMS.',
+            'When you log in with your phone number, we send it to Telegram, who delivers the code.',
             'If you allow it, your location is sent to OpenStreetMap to find your address. We do not save your coordinates with your order.',
             'Your first name is shown with your reviews, where everyone can read it.',
             'If you pay online, ABA Bank handles the payment. We never see your bank login.',

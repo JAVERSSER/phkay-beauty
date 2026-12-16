@@ -50,7 +50,7 @@ return [
         'redirect' => '/auth/telegram/callback',
     ],
 
-    // Login codes by SMS. The keys and the sender name come from https://cloud.plasgate.com
+    // Not used now: App\Services\Sms\PlasGate can send login codes by SMS. The keys and the sender name come from https://cloud.plasgate.com
     'plasgate' => [
         'url' => env('PLASGATE_URL', 'https://cloudapi.plasgate.com'),
         'private_key' => env('PLASGATE_PRIVATE_KEY'),
@@ -59,7 +59,7 @@ return [
         'sender' => env('PLASGATE_SENDER'),
     ],
 
-    // Not used now: App\Services\Telegram\TelegramGateway can send login codes by Telegram. Copy the token at https://gateway.telegram.org
+    // Login codes sent to the customer's Telegram. Copy the token at https://gateway.telegram.org
     'telegram_gateway' => [
         'url' => env('TELEGRAM_GATEWAY_URL', 'https://gatewayapi.telegram.org'),
         'token' => env('TELEGRAM_GATEWAY_TOKEN'),

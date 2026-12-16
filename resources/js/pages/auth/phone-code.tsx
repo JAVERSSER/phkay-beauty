@@ -19,7 +19,7 @@ export default function PhoneCode({ phone }: { phone: string }) {
 
     setLayoutProps({
         title: 'Enter your code',
-        description: `We sent a ${CODE_LENGTH}-digit code by SMS to ${phone}`,
+        description: `We sent a ${CODE_LENGTH}-digit code to the Telegram account of ${phone}`,
     });
 
     return (

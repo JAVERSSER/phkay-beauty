@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Services\Sms\PlasGate;
+use App\Services\Telegram\TelegramGateway;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 /**
- * The six digits we text to a phone. A code only works in the browser that
+ * The six digits we send to the Telegram of a phone. A code only works in the browser that
  * asked for it, for five minutes, once, and with five tries.
  */
 class LoginCode
@@ -21,7 +21,7 @@ class LoginCode
 
     private const TRIES = 5;
 
-    public function __construct(private Session $session, private PlasGate $sms) {}
+    public function __construct(private Session $session, private TelegramGateway $telegram) {}
 
     /** The phone that was sent a code from this browser. */
     public function phone(): ?string
@@ -44,10 +44,7 @@ class LoginCode
         } else {
             $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
-            $this->sms->send($phone, sprintf(
-                '%s is your %s login code. It works for %d minutes. Do not share it.',
-                $code, config('app.name'), self::MINUTES,
-            ));
+            $this->telegram->send($phone, $code, self::MINUTES * 60);
         }
 
         // Only now, so the code before this one keeps working if sending failed.

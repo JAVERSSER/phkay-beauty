@@ -1,6 +1,6 @@
 <?php
 
-use App\Exceptions\SmsException;
+use App\Exceptions\LoginCodeException;
 use App\Models\ProductVariant;
 use App\Models\User;
 use App\Services\LoginCode;
@@ -13,17 +13,17 @@ use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
-    config(['services.plasgate' => ['url' => 'https://plasgate.test', 'private_key' => 'private', 'secret' => 'secret', 'sender' => 'Shop']]);
+    config(['services.telegram_gateway' => ['url' => 'https://gateway.test', 'token' => 'secret-token']]);
     Http::preventStrayRequests();
-    Http::fake(['plasgate.test/*' => Http::response(['message_id' => '1'])]);
+    Http::fake(['gateway.test/*' => Http::response(['ok' => true, 'result' => ['request_id' => '1']])]);
 });
 
-/** Ask for a code and read it from the text message. */
+/** Ask for a code and read it from the Telegram message. */
 function codeFor(string $phone): string
 {
     test()->post(route('phone-login.store'), ['phone' => $phone])->assertRedirect(route('phone-login.code'));
 
-    return substr(Http::recorded()->last()[0]['content'], 0, 6);
+    return Http::recorded()->last()[0]['code'];
 }
 
 function wrong(string $code): string
@@ -43,8 +43,9 @@ test('cambodian mobile numbers get one form', function (string $input, ?string $
 test('a new phone gets an account and the next login finds it again', function () {
     $code = codeFor('012 345 678');
 
-    Http::assertSent(fn (Request $request) => $request->url() === 'https://plasgate.test/rest/send?private_key=private'
-        && $request->hasHeader('X-Secret', 'secret') && $request['to'] === '85512345678' && $request['sender'] === 'Shop');
+    Http::assertSent(fn (Request $request) => $request->url() === 'https://gateway.test/sendVerificationMessage'
+        && $request->hasHeader('Authorization', 'Bearer secret-token')
+        && $request['phone_number'] === '+85512345678' && $request['ttl'] === 300);
     $this->get(route('phone-login.code'))->assertInertia(fn (Assert $page) => $page
         ->component('auth/phone-code')->where('phone', '+85512345678'));
 
@@ -133,21 +134,22 @@ test('other numbers are refused without a message', function () {
     Http::assertNothingSent();
 });
 
-test('a failed message shows an error and keeps the keys out of the log', function (Closure $answer) {
+test('a failed message shows an error and keeps the token out of the log', function (Closure $answer) {
     Exceptions::fake();
-    config(['services.plasgate.url' => 'https://broken.test']);
+    config(['services.telegram_gateway.url' => 'https://broken.test']);
     Http::fake(['broken.test/*' => $answer]);
 
     $this->post(route('phone-login.store'), ['phone' => '012345678'])->assertSessionHasErrors('phone');
     $this->get(route('phone-login.code'))->assertRedirect(route('login'));
-    Exceptions::assertReported(fn (SmsException $exception) => ! str_contains((string) $exception, 'private_key='));
+    Exceptions::assertReported(fn (LoginCodeException $exception) => ! str_contains((string) $exception, 'secret-token'));
 })->with([
-    'refused' => [fn () => Http::response(['message' => 'no'], 500)],
-    'offline' => [fn () => throw new ConnectionException('timeout for https://broken.test/rest/send?private_key=private')],
+    'broken' => [fn () => Http::response('no', 500)],
+    'no telegram' => [fn () => Http::response(['ok' => false, 'error' => 'PHONE_NUMBER_NOT_FOUND'])],
+    'offline' => [fn () => throw new ConnectionException('timeout for https://broken.test/sendVerificationMessage')],
 ]);
 
-test('without keys phone login is closed, except on a developer computer', function () {
-    config(['services.plasgate.secret' => null]);
+test('without a token phone login is closed, except on a developer computer', function () {
+    config(['services.telegram_gateway.token' => null]);
     $this->post(route('phone-login.store'), ['phone' => '012345678'])->assertSessionHasErrors('phone');
 
     app()->detectEnvironment(fn () => 'local');
@@ -192,15 +194,4 @@ test('the fake phone gets a real message on the real site', function () {
     app(LoginCode::class)->send('+85510000000');
 
     Http::assertSentCount(1);
-});
-
-test('the reason PlasGate gives is logged without our keys', function () {
-    Exceptions::fake();
-    config(['services.plasgate' => ['url' => 'https://broken.test', 'private_key' => 'my-private', 'secret' => 'my-secret', 'sender' => 'Shop']]);
-    Http::fake(['broken.test/*' => Http::response(['message' => 'Bad sender for my-private my-secret'], 400)]);
-
-    $this->post(route('phone-login.store'), ['phone' => '012345678'])->assertSessionHasErrors('phone');
-
-    Exceptions::assertReported(fn (SmsException $exception) => str_contains($exception->getMessage(), 'Bad sender')
-        && ! str_contains($exception->getMessage(), 'my-private') && ! str_contains($exception->getMessage(), 'my-secret'));
 });

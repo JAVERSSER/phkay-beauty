@@ -233,7 +233,7 @@ test('telegram login works without a usable phone number', function (array $clai
     'not a number' => [['phone_number' => 'hello']],
 ]);
 
-test('a customer who logged in by sms keeps the same account with telegram', function (string $name, string $expected) {
+test('a customer who logged in by phone keeps the same account with telegram', function (string $name, string $expected) {
     $user = User::factory()->create(['phone' => '+85512345678', 'name' => $name]);
 
     telegramLogin(['phone_number' => '85512345678']);
@@ -251,7 +251,7 @@ test('a phone number does not open another telegram account or an admin', functi
     expect(auth()->id())->not->toBe($other->id)->and(auth()->user()->phone)->toBeNull();
 })->with([[['telegram_id' => '111']], [['is_admin' => true]]]);
 
-test('an admin does not get a phone, because it could log in by sms', function () {
+test('an admin does not get a phone, because it could log in with a code', function () {
     $admin = User::factory()->admin()->create(['phone' => null]);
     $admin->forceFill(['telegram_id' => '987'])->save();
 

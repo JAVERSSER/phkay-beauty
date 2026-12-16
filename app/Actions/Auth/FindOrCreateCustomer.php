@@ -37,7 +37,7 @@ class FindOrCreateCustomer
             return $user;
         }
 
-        // The same phone already logged in with a code by SMS, so both sides proved it.
+        // The same phone already logged in with a code, so both sides proved it.
         $samePhone = $phone === null ? null : User::query()->where('phone', $phone)->where('is_admin', false)->first();
 
         if ($samePhone !== null && $samePhone->getAttribute($column) === null) {
@@ -74,7 +74,7 @@ class FindOrCreateCustomer
         return $user;
     }
 
-    /** Never for admins, because a saved phone can log in by SMS. */
+    /** Never for admins, because a saved phone can log in with a code. */
     private function savePhone(User $user, ?string $phone): void
     {
         if ($phone !== null && $user->phone === null && ! $user->is_admin

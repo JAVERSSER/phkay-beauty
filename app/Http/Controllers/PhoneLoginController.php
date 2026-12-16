@@ -3,11 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Auth\LogInCustomer;
-use App\Exceptions\SmsException;
+use App\Exceptions\LoginCodeException;
 use App\Models\User;
 use App\Services\LoginCode;
 use App\Services\PhoneNumber;
-use App\Services\Sms\PlasGate;
+use App\Services\Telegram\TelegramGateway;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -15,13 +15,13 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Log in with a code sent by SMS. New phones get an account. */
+/** Log in with a code sent to the Telegram of a phone. New phones get an account. */
 class PhoneLoginController extends Controller
 {
     public function __construct(private LoginCode $loginCode) {}
 
     /** Send a code, or a new one. */
-    public function store(Request $request, PlasGate $sms): RedirectResponse
+    public function store(Request $request, TelegramGateway $telegram): RedirectResponse
     {
         $input = $request->validate(['phone' => ['required', 'string', 'max:30']]);
         $phone = PhoneNumber::normalize($input['phone']);
@@ -32,7 +32,7 @@ class PhoneLoginController extends Controller
 
         // The made-up phone gets no message, so there is nothing to check or limit.
         if (! $this->loginCode->isFake($phone)) {
-            if (! $sms->isAvailable()) {
+            if (! $telegram->isAvailable()) {
                 $this->fail('phone', __('This login is not available yet. Please try the other one.'));
             }
 
@@ -41,9 +41,9 @@ class PhoneLoginController extends Controller
 
         try {
             $this->loginCode->send($phone);
-        } catch (SmsException $exception) {
+        } catch (LoginCodeException $exception) {
             report($exception);
-            $this->fail('phone', __('We could not send the code. Please try again in a minute.'));
+            $this->fail('phone', __('We could not send the code. Check that this number uses Telegram, then try again in a minute.'));
         }
 
         return to_route('phone-login.code');
@@ -75,10 +75,10 @@ class PhoneLoginController extends Controller
     private function limitMessages(string $phone, string $ip): void
     {
         $limits = [
-            ["login-sms:minute:{$phone}", 1, 60],
-            ["login-sms:hour:{$phone}", 5, 3600],
+            ["login-code-sent:minute:{$phone}", 1, 60],
+            ["login-code-sent:hour:{$phone}", 5, 3600],
             // Higher, because many customers can share one mobile network address.
-            ["login-sms:ip:{$ip}", 20, 3600],
+            ["login-code-sent:ip:{$ip}", 20, 3600],
         ];
 
         foreach ($limits as [$key, $max]) {

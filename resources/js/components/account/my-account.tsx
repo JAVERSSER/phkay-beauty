@@ -261,7 +261,7 @@ export default function MyAccount({
                             aria-hidden="true"
                         />
                         {t(
-                            'Locked details cannot be changed here. Your phone number comes from Telegram or SMS login.',
+                            'Locked details cannot be changed here. Your phone number comes from Telegram or phone login.',
                         )}
                     </p>
 

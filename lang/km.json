@@ -251,7 +251,7 @@
     "We fill in your last delivery details the next time you order.": "យើងបំពេញព័ត៌មានដឹកជញ្ជូនចុងក្រោយរបស់អ្នក នៅពេលអ្នកបញ្ជាទិញលើកក្រោយ។",
     "We keep your cart for your next visit: in your account, or in a cookie for 30 days if you are not logged in.": "យើងរក្សាទុកកន្ត្រករបស់អ្នកសម្រាប់ពេលអ្នកមកម្តងទៀត៖ ក្នុងគណនីរបស់អ្នក ឬក្នុងខូគី (cookie) រយៈពេល 30 ថ្ងៃ ប្រសិនបើអ្នកមិនបានចូលគណនី។",
     "When you log in with Telegram or Google, we receive your name, picture and account ID. Google also shares your email address, and Telegram your phone number if you allow it.": "ពេលអ្នកចូលគណនីតាម Telegram ឬ Google យើងទទួលបានឈ្មោះ រូបភាព និងលេខសម្គាល់គណនីរបស់អ្នក។ Google ក៏ផ្តល់អាសយដ្ឋានអ៊ីមែលរបស់អ្នកផងដែរ។ Telegram ផ្តល់លេខទូរស័ព្ទរបស់អ្នក ប្រសិនបើអ្នកអនុញ្ញាត។",
-    "When you log in with your phone number, we send it to PlasGate, who delivers the code by SMS.": "ពេលអ្នកចូលគណនីដោយលេខទូរស័ព្ទ យើងផ្ញើលេខនោះទៅ PlasGate ដែលបញ្ជូនលេខកូដតាម SMS។",
+    "When you log in with your phone number, we send it to Telegram, who delivers the code.": "ពេលអ្នកចូលគណនីដោយលេខទូរស័ព្ទ យើងផ្ញើលេខនោះទៅ Telegram ដែលបញ្ជូនលេខកូដដល់អ្នក។",
     "If you allow it, your location is sent to OpenStreetMap to find your address. We do not save your coordinates with your order.": "បើអ្នកអនុញ្ញាត ទីតាំងរបស់អ្នកត្រូវបានផ្ញើទៅ OpenStreetMap ដើម្បីរកអាសយដ្ឋាន។ យើងមិនរក្សាទុកទីតាំងនោះជាមួយការបញ្ជាទិញទេ។",
     "If you pay online, ABA Bank handles the payment. We never see your bank login.": "បើអ្នកបង់ប្រាក់តាមអនឡាញ ធនាគារ ABA ជាអ្នកដំណើរការទូទាត់។ យើងមិនឃើញព័ត៌មានចូលគណនីធនាគាររបស់អ្នកទេ។",
     "Phnom Penh": "ភ្នំពេញ",
@@ -334,7 +334,7 @@
     "About your account in this shop.": "អំពីគណនីរបស់អ្នកក្នុងហាងនេះ។",
     "User ID": "លេខសម្គាល់អ្នកប្រើ",
     "Member since": "ជាសមាជិកតាំងពី",
-    "Locked details cannot be changed here. Your phone number comes from Telegram or SMS login.": "ព័ត៌មានដែលជាប់សោមិនអាចកែប្រែនៅទីនេះបានទេ។ លេខទូរស័ព្ទរបស់អ្នកបានមកពីការចូលគណនីតាម Telegram ឬ SMS។",
+    "Locked details cannot be changed here. Your phone number comes from Telegram or phone login.": "ព័ត៌មានដែលជាប់សោមិនអាចកែប្រែនៅទីនេះបានទេ។ លេខទូរស័ព្ទរបស់អ្នកបានមកពីការចូលគណនីតាម Telegram ឬលេខទូរស័ព្ទ។",
     "Only you and the shop can see these.": "មានតែអ្នក និងហាងប៉ុណ្ណោះដែលអាចមើលឃើញព័ត៌មានទាំងនេះ។",
     "You can add your gender, birthday, nationality and Telegram name to your profile. This is optional, and you can remove them at any time.": "អ្នកអាចបន្ថែមភេទ ថ្ងៃខែឆ្នាំកំណើត សញ្ជាតិ និងឈ្មោះ Telegram ក្នុងគណនីរបស់អ្នក។ វាមិនចាំបាច់ទេ ហើយអ្នកអាចលុបវាបានគ្រប់ពេល។",
     "Your account is blocked. Please contact the shop.": "គណនីរបស់អ្នកត្រូវបានបិទ។ សូមទាក់ទងហាង។"
