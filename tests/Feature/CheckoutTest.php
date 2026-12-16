@@ -35,15 +35,15 @@ test('a guest can add items, and adding again increases the quantity', function 
         ->component('shop/cart')
         ->where('lines.0.quantity', 3)
         ->where('subtotal', 1500)
-        ->where('deliveryFee', Order::DELIVERY_FEE)
+        ->where('delivery.free', true)
         ->where('cartCount', 3));
 });
 
-test('the message after adding an item links to the cart', function () {
+test('adding an item shows no message', function () {
     $this->from(route('products.index'))->followingRedirects()
         ->post(route('cart.store'), ['variant_id' => variant()->id, 'quantity' => 1])
         ->assertInertia(fn (Assert $page) => $page
-            ->hasFlash('toast.action', ['label' => 'View cart', 'url' => '/cart']));
+            ->missingFlash('toast'));
 });
 
 test('the cart refuses more than the stock and bad quantities', function () {
@@ -93,12 +93,12 @@ test('placing an order saves it, lowers the stock and empties the cart', functio
     $first = variant(price: 500, stock: 5);
     $second = variant(price: 250, stock: 3);
 
-    $response = checkout([$second->id => 1, $first->id => 2], ['total' => 1400], $user);
+    $response = checkout([$second->id => 1, $first->id => 2], ['total' => 1250], $user);
 
     $order = Order::sole();
     $response->assertRedirect(route('orders.show', $order))->assertSessionMissing('cart');
-    expect($order->total)->toBe(1400)
-        ->and($order->delivery_fee)->toBe(150)
+    expect($order->total)->toBe(1250)
+        ->and($order->delivery_fee)->toBe(0)
         ->and($order->user_id)->toBe($user->id)
         ->and($order->items)->toHaveCount(2)
         ->and($first->refresh()->stock)->toBe(3)
@@ -109,7 +109,7 @@ test('one missing item cancels the whole order', function () {
     $available = variant(price: 500, stock: 5);
     $short = variant(price: 500, stock: 1);
 
-    checkout([$available->id => 1, $short->id => 2], ['total' => 1650])->assertSessionHasErrors('cart');
+    checkout([$available->id => 1, $short->id => 2], ['total' => 1500])->assertSessionHasErrors('cart');
 
     expect(Order::count())->toBe(0)
         ->and($available->refresh()->stock)->toBe(5)
@@ -181,7 +181,8 @@ test('checkout shows the delivery fee and the dates in Cambodia', function () {
     $this->actingAs(User::factory()->create())->withSession(['cart' => [variant(price: 704)->id => 1]])
         ->get(route('checkout.create'))->assertInertia(fn (Assert $page) => $page
         ->where('subtotal', 704)
-        ->where('deliveryFee', 150)
+        ->where('deliveryFees.Phnom Penh', 150)
+        ->where('deliveryFees.Kampot', 200)
         ->where('shipping', ['from' => '17/12/2026', 'to' => '19/12/2026'])
         ->has('provinces', 25));
 });

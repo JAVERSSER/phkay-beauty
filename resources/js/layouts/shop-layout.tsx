@@ -19,6 +19,7 @@ import { index as orders } from '@/routes/orders';
 import { index } from '@/routes/products';
 import { edit as profile } from '@/routes/profile';
 import { useRefreshOnBack } from '@/hooks/use-refresh-on-back';
+import { useCart } from '@/hooks/use-cart';
 import { useTranslation } from '@/hooks/use-translation';
 
 type NavLinkProps = {
@@ -65,7 +66,8 @@ function NavLink({
 
 export default function ShopLayout({ children }: { children: ReactNode }) {
     const { t } = useTranslation();
-    const { name, auth, cartCount } = usePage().props;
+    const { name, official, auth } = usePage().props;
+    const { count: cartCount } = useCart();
     useRefreshOnBack();
 
     return (
@@ -133,10 +135,12 @@ export default function ShopLayout({ children }: { children: ReactNode }) {
             <main className="flex-1">{children}</main>
             <footer className="mt-20 border-t print:hidden">
                 <p className="mx-auto max-w-6xl px-4 py-8 text-sm text-muted-foreground sm:px-6">
-                    {t(
-                        ':name is a student project. Products and prices are invented.',
-                        { name },
-                    )}
+                    {official
+                        ? t(':name official store', { name })
+                        : t(
+                              ':name is a student project. Products and prices are invented.',
+                              { name },
+                          )}
                 </p>
             </footer>
             <QuickCheckout />

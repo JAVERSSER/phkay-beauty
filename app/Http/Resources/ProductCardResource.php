@@ -24,7 +24,9 @@ class ProductCardResource extends JsonResource
             'color' => $this->color,
             'price_from' => $this->price_from,
             'category' => $this->category?->name,
-            'variants' => $this->variants->map->only(['id', 'name', 'price', 'stock'])->all(),
+            'variants' => $this->variants->map->only(['id', 'name', 'price', 'original_price', 'stock'])->all(),
+            'rating' => round((float) $this->getAttribute('reviews_avg_rating'), 1),
+            'reviews_count' => (int) $this->getAttribute('reviews_count'),
             'in_stock' => $this->variants->sum('stock') > 0,
         ];
     }

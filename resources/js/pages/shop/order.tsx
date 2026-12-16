@@ -3,13 +3,14 @@ import { OrderStatusBadge } from '@/components/order-status';
 import { CancelOrder } from '@/components/shop/cancel-order';
 import { CheckoutSteps } from '@/components/shop/checkout-steps';
 import { OrderAgain } from '@/components/shop/order-again';
+import { OrderTracker } from '@/components/shop/order-tracker';
 import { OrderSummary } from '@/components/shop/order-summary';
 import { PayWithAba } from '@/components/shop/pay-with-aba';
 import { PaymentSuccess } from '@/components/shop/payment-success';
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/date';
 import { index as orders, receipt } from '@/routes/orders';
-import { index } from '@/routes/products';
+import { index, show as product } from '@/routes/products';
 import { useTranslation } from '@/hooks/use-translation';
 import type { Order as OrderData, Payment } from '@/types';
 
@@ -18,9 +19,17 @@ type Props = {
     payment: Payment | null;
     qr: string | null;
     canCancel: boolean;
+    /** Products of a delivered order without a review by this customer. */
+    toReview: { name: string; slug: string }[];
 };
 
-export default function Order({ order, payment, qr, canCancel }: Props) {
+export default function Order({
+    order,
+    payment,
+    qr,
+    canCancel,
+    toReview,
+}: Props) {
     const { t, locale } = useTranslation();
     const title = t('Order #:id', { id: order.id });
     const unpaid = payment !== null && payment.paid_at === null;
@@ -89,6 +98,30 @@ export default function Order({ order, payment, qr, canCancel }: Props) {
                 />
             )}
             {canCancel && <CancelOrder orderId={order.id} />}
+
+            {!awaitsPayment && order.status !== 'cancelled' && (
+                <OrderTracker order={order} paid={payment?.paid_at != null} />
+            )}
+
+            {toReview.length > 0 && (
+                <section className="mt-8 rounded-2xl border p-5">
+                    <h2 className="font-display text-xl font-bold">
+                        {t('How do you like your products?')}
+                    </h2>
+                    <ul className="mt-3 space-y-2">
+                        {toReview.map(({ name, slug }) => (
+                            <li key={slug}>
+                                <Link
+                                    href={`${product.url(slug)}#reviews`}
+                                    className="font-medium underline underline-offset-4"
+                                >
+                                    {t('Review :product', { product: name })}
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
 
             <div className="mt-8">
                 <OrderSummary

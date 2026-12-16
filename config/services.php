@@ -50,6 +50,15 @@ return [
         'redirect' => '/auth/telegram/callback',
     ],
 
+    // Login codes by SMS. The keys and the sender name come from https://cloud.plasgate.com
+    'plasgate' => [
+        'url' => env('PLASGATE_URL', 'https://cloudapi.plasgate.com'),
+        'private_key' => env('PLASGATE_PRIVATE_KEY'),
+        'secret' => env('PLASGATE_SECRET_KEY'),
+        // At most 11 characters, and PlasGate must have approved it.
+        'sender' => env('PLASGATE_SENDER'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

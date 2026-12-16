@@ -70,6 +70,36 @@ class ProfileUpdateTest extends TestCase
         $this->assertNull($user->city);
     }
 
+    public function test_customer_can_save_and_empty_their_details()
+    {
+        $user = User::factory()->create();
+        $details = ['gender' => 'Female', 'birthday' => '2000-12-31', 'nationality' => 'Cambodian', 'telegram_username' => 'sokha_chan'];
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), ['name' => 'Sokha', ...$details, 'telegram_username' => '@sokha_chan'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame($details, array_intersect_key($user->refresh()->toArray(), $details));
+
+        $this->patch(route('profile.update'), ['name' => 'Sokha', ...array_fill_keys(array_keys($details), '')])
+            ->assertSessionHasNoErrors();
+        $this->assertNull($user->refresh()->birthday);
+        $this->assertNull($user->gender);
+    }
+
+    public function test_wrong_details_are_refused()
+    {
+        $this->actingAs(User::factory()->create())
+            ->patch(route('profile.update'), [
+                'name' => 'Sokha', 'gender' => 'x', 'birthday' => now()->addDay()->toDateString(), 'telegram_username' => 'bad name/../',
+            ])
+            ->assertSessionHasErrors(['gender', 'birthday', 'telegram_username']);
+    }
+
+    public function test_appearance_page_is_gone()
+    {
+        $this->actingAs(User::factory()->create())->get('/settings/appearance')->assertNotFound();
+    }
+
     public function test_address_and_province_must_be_complete_and_real()
     {
         $this->actingAs(User::factory()->create(['phone' => '+85512345678']));

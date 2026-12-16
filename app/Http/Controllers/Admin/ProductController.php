@@ -20,10 +20,16 @@ class ProductController extends Controller
         $value = $request->query('q');
         $search = is_string($value) ? mb_substr(trim($value), 0, 100) : '';
 
+        $low = $request->boolean('low');
+
         $products = Product::query()
             ->with('category:id,name')
             ->withSum('variants', 'stock')
             ->when($search !== '', fn ($query) => $query->search($search))
+            ->with(['variants' => fn ($query) => $query
+                ->where('stock', '<=', config()->integer('shop.low_stock'))
+                ->orderBy('id')])
+            ->when($low, fn ($query) => $query->where('is_active', true)->whereRelation('variants', 'stock', '<=', config()->integer('shop.low_stock')))
             ->latest()
             ->latest('id')
             ->paginate(20)
@@ -34,8 +40,11 @@ class ProductController extends Controller
                 ...$product->only(['id', 'name', 'slug', 'artwork', 'color', 'price_from', 'is_active']),
                 'category' => $product->category?->name,
                 'stock' => (int) $product->getAttribute('variants_sum_stock'),
+                'low' => $product->variants->map(fn (ProductVariant $variant): array => $variant->only(['id', 'name', 'stock'])),
             ]),
             'q' => $search,
+            'low' => $low,
+            'lowStock' => ProductVariant::query()->low()->count(),
         ]);
     }
 
@@ -71,9 +80,9 @@ class ProductController extends Controller
     {
         return Inertia::render('admin/products/form', [
             'product' => $product ? [
-                ...$product->only(['id', 'category_id', 'name', 'slug', 'description', 'artwork', 'color', 'is_active']),
+                ...$product->only(['id', 'category_id', 'name', 'slug', 'description', 'artwork', 'color', 'is_active', 'routine_step']),
                 'variants' => $product->variants()->orderBy('id')->get()->map(
-                    fn (ProductVariant $variant): array => $variant->only(['id', 'name', 'sku', 'price', 'stock', 'color']),
+                    fn (ProductVariant $variant): array => $variant->only(['id', 'name', 'sku', 'price', 'original_price', 'stock', 'color']),
                 ),
             ] : null,
             'categories' => Category::query()->orderBy('position')->get(['id', 'name']),

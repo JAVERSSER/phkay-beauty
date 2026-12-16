@@ -13,11 +13,41 @@ class FindOrCreateCustomer
 {
     public function handle(LoginProvider $provider, ProviderUser $login): User
     {
+        $user = $this->findOrCreate($provider, $login);
+        $this->savePicture($user, $login->getAvatar());
+
+        // Only the first time, because they can change it in their profile.
+        if ($provider === LoginProvider::Telegram && $user->telegram_username === null && filled($login->getNickname())) {
+            $user->update(['telegram_username' => Str::limit($login->getNickname(), 32, '')]);
+        }
+
+        return $user;
+    }
+
+    private function findOrCreate(LoginProvider $provider, ProviderUser $login): User
+    {
         $column = $provider->column();
         $id = (string) $login->getId();
 
+        $phone = $login instanceof AbstractUser ? ($login->attributes['phone'] ?? null) : null;
+
         if ($user = User::query()->where($column, $id)->first()) {
+            $this->savePhone($user, $phone);
+
             return $user;
+        }
+
+        // The same phone already logged in with a code by SMS, so both sides proved it.
+        $samePhone = $phone === null ? null : User::query()->where('phone', $phone)->where('is_admin', false)->first();
+
+        if ($samePhone !== null && $samePhone->getAttribute($column) === null) {
+            $samePhone->forceFill([
+                $column => $id,
+                // The number only stood in for a name.
+                'name' => $samePhone->name === $phone ? $this->name($login) : $samePhone->name,
+            ])->save();
+
+            return $samePhone;
         }
 
         $email = $this->verifiedEmail($login);
@@ -27,6 +57,7 @@ class FindOrCreateCustomer
         // type another person's email in their profile and wait for them to log in.
         if ($owner?->email_verified_at !== null && $owner->getAttribute($column) === null) {
             $owner->forceFill([$column => $id])->save();
+            $this->savePhone($owner, $phone);
 
             return $owner;
         }
@@ -34,12 +65,35 @@ class FindOrCreateCustomer
         $user = new User;
         $user->forceFill([
             $column => $id,
-            'name' => Str::limit($login->getName() ?: $login->getNickname() ?: __('Customer'), 250, ''),
+            'name' => $this->name($login),
             'email' => $owner === null ? $email : null,
             'email_verified_at' => $owner === null && $email !== null ? now() : null,
         ])->save();
+        $this->savePhone($user, $phone);
 
         return $user;
+    }
+
+    /** Never for admins, because a saved phone can log in by SMS. */
+    private function savePhone(User $user, ?string $phone): void
+    {
+        if ($phone !== null && $user->phone === null && ! $user->is_admin
+            && User::query()->where('phone', $phone)->doesntExist()) {
+            $user->update(['phone' => $phone]);
+        }
+    }
+
+    /** At every login, because the address changes when they choose another picture. */
+    private function savePicture(User $user, ?string $url): void
+    {
+        if ($url !== null && Str::isUrl($url, ['https']) && strlen($url) <= 2000) {
+            $user->forceFill(['avatar' => $url])->save();
+        }
+    }
+
+    private function name(ProviderUser $login): string
+    {
+        return Str::limit($login->getName() ?: $login->getNickname() ?: __('Customer'), 250, '');
     }
 
     private function verifiedEmail(ProviderUser $login): ?string

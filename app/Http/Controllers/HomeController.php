@@ -17,6 +17,7 @@ class HomeController extends Controller
                 ->withCount(['products' => fn ($query) => $query->where('is_active', true)])
                 ->orderBy('position')
                 ->get(['id', 'name', 'slug', 'description']),
+            'hasRoutine' => Product::query()->where('is_active', true)->whereNotNull('routine_step')->exists(),
             'newest' => ProductCardResource::collection(
                 Product::query()->forCards()->latest()->latest('id')->limit(8)->get(),
             )->resolve(),

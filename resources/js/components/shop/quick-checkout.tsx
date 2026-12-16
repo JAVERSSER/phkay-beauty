@@ -1,6 +1,7 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { ShoppingCart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useCart } from '@/hooks/use-cart';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useTranslation } from '@/hooks/use-translation';
 import { home } from '@/routes';
@@ -14,7 +15,7 @@ import { index as products } from '@/routes/products';
  */
 export function QuickCheckout() {
     const { t } = useTranslation();
-    const { cartCount } = usePage().props;
+    const { count: cartCount } = useCart();
     const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
     const isShopping = isCurrentUrl(home()) || isCurrentOrParentUrl(products());
 

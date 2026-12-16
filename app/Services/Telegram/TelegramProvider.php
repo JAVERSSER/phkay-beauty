@@ -21,7 +21,7 @@ class TelegramProvider extends AbstractProvider
     protected $scopeSeparator = ' ';
 
     /** @var list<string> */
-    protected $scopes = ['openid', 'profile'];
+    protected $scopes = ['openid', 'profile', 'phone'];
 
     protected $usesPKCE = true;
 
@@ -88,6 +88,18 @@ class TelegramProvider extends AbstractProvider
         return $claims;
     }
 
+    /**
+     * Like +85512345678. Null when they chose not to share it.
+     *
+     * @param  array<string, mixed>  $user
+     */
+    private function phone(array $user): ?string
+    {
+        $digits = preg_replace('/\D/', '', (string) ($user['phone_number'] ?? ''));
+
+        return ($user['phone_number_verified'] ?? true) && preg_match('/^\d{8,15}$/', (string) $digits) === 1 ? "+{$digits}" : null;
+    }
+
     /** @param  array<string, mixed>  $user */
     protected function mapUserToObject(array $user): User
     {
@@ -97,6 +109,7 @@ class TelegramProvider extends AbstractProvider
             'name' => $user['name'] ?? null,
             'email' => null,
             'avatar' => $user['picture'] ?? null,
+            'phone' => $this->phone($user),
         ]);
     }
 }

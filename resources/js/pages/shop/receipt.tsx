@@ -9,7 +9,14 @@ import { show } from '@/routes/orders';
 import type { Order, PaidPayment } from '@/types';
 
 type Props = {
-    order: Omit<Order, 'status' | 'created_at' | 'note'>;
+    order: Omit<
+        Order,
+        | 'status'
+        | 'created_at'
+        | 'note'
+        | 'delivery_company'
+        | 'tracking_number'
+    >;
     payment: PaidPayment;
 };
 

@@ -7,6 +7,7 @@ use App\Actions\Orders\SettlePayment;
 use App\Enums\OrderStatus;
 use App\Exceptions\PayWayException;
 use App\Models\Order;
+use App\Models\Product;
 use App\Services\Cart;
 use App\Services\QrCode;
 use Illuminate\Http\RedirectResponse;
@@ -53,7 +54,8 @@ class OrderController extends Controller
         $order->load('items:id,order_id,product_name,variant_name,price,quantity');
 
         return Inertia::render('shop/order', [
-            'order' => $order->only(['id', 'status', 'total', 'delivery_fee', 'name', 'phone', 'address', 'city', 'note', 'items', 'created_at']),
+            'order' => $order->only(['id', 'status', 'total', 'delivery_fee', 'name', 'phone', 'address', 'city', 'note', 'delivery_company', 'tracking_number', 'items', 'created_at']),
+            'toReview' => $order->status === OrderStatus::Delivered ? $this->toReview($order) : [],
             'canCancel' => $order->customerCanCancel(),
             'payment' => $payment?->only(['paid_at', 'expires_at', 'deeplink']),
             // Only sent once: the reloads while waiting ask for the rest.
@@ -124,6 +126,23 @@ class OrderController extends Controller
             : ['type' => 'warning', 'message' => __('We do not have enough of: :products. The rest is in your cart.', ['products' => implode(', ', $missing)])]));
 
         return to_route('cart.index');
+    }
+
+    /**
+     * Products of this order the customer has not reviewed yet.
+     *
+     * @return list<array{name: string, slug: string}>
+     */
+    private function toReview(Order $order): array
+    {
+        return array_values(Product::query()
+            ->where('is_active', true)
+            ->whereHas('variants', fn ($query) => $query->whereIn('id', $order->items()->select('product_variant_id')))
+            ->whereDoesntHave('reviews', fn ($query) => $query->where('user_id', $order->user_id))
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Product $product): array => ['name' => $product->name, 'slug' => $product->slug])
+            ->all());
     }
 
     private function cancelResult(Order $order, string $type, string $message): RedirectResponse

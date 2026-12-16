@@ -35,6 +35,8 @@ test('only admins can use the admin pages', function () {
         ['get', route('admin.orders.index')],
         ['get', route('admin.orders.show', $order)],
         ['patch', route('admin.orders.update', $order)],
+        ['patch', route('admin.orders.tracking', $order)],
+        ['get', route('admin.reviews.index')],
         ['get', route('admin.products.index')],
         ['get', route('admin.products.create')],
         ['post', route('admin.products.store')],
@@ -94,7 +96,7 @@ test('orders move forward one step at a time', function () {
     $this->patch(route('admin.orders.update', $order), ['status' => 'delivered'])->assertSessionHasErrors('status');
     $this->patch(route('admin.orders.update', $order), ['status' => 'nonsense'])->assertSessionHasErrors('status');
 
-    foreach (['confirmed', 'shipped', 'delivered'] as $status) {
+    foreach (['confirmed', 'packing', 'shipped', 'delivered'] as $status) {
         $this->patch(route('admin.orders.update', $order), ['status' => $status])->assertSessionHasNoErrors();
     }
 

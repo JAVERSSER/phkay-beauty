@@ -46,7 +46,7 @@ function payOnline(User $user): void
     $variant = ProductVariant::factory()->create(['price' => 1000, 'stock' => 5]);
 
     test()->actingAs($user)->withSession(['cart' => [$variant->id => 1]])->post(route('checkout.store'), [
-        'name' => 'Dara', 'phone' => '012 345 678', 'address' => '12 Street 100', 'city' => 'Phnom Penh', 'total' => 1150, 'payment_method' => 'aba', 'terms' => '1',
+        'name' => 'Dara', 'phone' => '012 345 678', 'address' => '12 Street 100', 'city' => 'Phnom Penh', 'total' => 1000, 'payment_method' => 'aba', 'terms' => '1',
     ])->assertSessionHasNoErrors()->assertRedirect(route('orders.show', Order::sole()));
 }
 
@@ -63,9 +63,9 @@ test('paying online asks PayWay for a signed QR code and shows it', function () 
     $payment = Payment::sole();
     Http::assertSent(function (Request $request) use ($payment) {
         $time = now('UTC')->format('YmdHis');
-        $signed = "{$time}shop{$payment->tran_id}11.50purchaseabapay_khqrUSD15template3_color";
+        $signed = "{$time}shop{$payment->tran_id}10.00purchaseabapay_khqrUSD15template3_color";
 
-        return $request['amount'] === '11.50'
+        return $request['amount'] === '10.00'
             && $request['req_time'] === $time
             && $request['hash'] === base64_encode(hash_hmac('sha512', $signed, 'secret', true));
     });

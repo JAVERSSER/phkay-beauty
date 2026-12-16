@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Actions\Orders\ChangeOrderStatus;
 use App\Actions\Orders\SettlePayment;
+use App\Enums\DeliveryCompany;
 use App\Enums\OrderStatus;
 use App\Exceptions\PayWayException;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\ProductVariant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -39,16 +41,19 @@ class OrderController extends Controller
             'counts' => Order::query()->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
             'statuses' => array_column(OrderStatus::cases(), 'value'),
             'status' => $status,
+            'lowStock' => ProductVariant::query()->low()->count(),
         ]);
     }
 
     public function show(Order $order): Response
     {
-        $order->load('items:id,order_id,product_name,variant_name,price,quantity', 'user:id,email');
+        $order->load('items:id,order_id,product_name,variant_name,price,quantity', 'user:id,email,telegram_username');
 
         return Inertia::render('admin/orders/show', [
-            'order' => $order->only(['id', 'status', 'total', 'delivery_fee', 'name', 'phone', 'contact_telegram', 'address', 'city', 'note', 'items', 'created_at']),
+            'order' => $order->only(['id', 'status', 'total', 'delivery_fee', 'name', 'phone', 'contact_telegram', 'address', 'city', 'note', 'delivery_company', 'tracking_number', 'items', 'created_at']),
+            'deliveryCompanies' => array_column(DeliveryCompany::cases(), 'value'),
             'email' => $order->user?->email,
+            'telegram' => $order->user?->telegram_username,
             'accountDeleted' => $order->user === null,
             'next' => $order->status->next(),
             'payment' => $order->payment?->only(['tran_id', 'paid_at']),

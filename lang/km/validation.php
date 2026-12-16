@@ -28,6 +28,10 @@ return [
     'unique' => ':attributeនេះមានគេប្រើរួចហើយ។',
 
     'attributes' => [
+        'birthday' => 'ថ្ងៃខែឆ្នាំកំណើត',
+        'gender' => 'ភេទ',
+        'nationality' => 'សញ្ជាតិ',
+        'telegram_username' => 'ឈ្មោះ Telegram',
         'address' => 'ផ្ទះលេខ និងផ្លូវ',
         'city' => 'ទីក្រុង ឬខេត្ត',
         'current_password' => 'ពាក្យសម្ងាត់បច្ចុប្បន្ន',

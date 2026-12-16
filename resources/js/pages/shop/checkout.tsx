@@ -31,7 +31,9 @@ import type { CartLine } from '@/types';
 type Props = {
     lines: CartLine[];
     subtotal: number;
-    deliveryFee: number;
+    /** In cents, by province. All zero when delivery is free. */
+    deliveryFees: Record<string, number>;
+    deliveryCompanies: string[];
     provinces: TranslationKey[];
     shipping: { from: string; to: string };
     canPayOnline: boolean;
@@ -47,7 +49,8 @@ type Props = {
 export default function Checkout({
     lines,
     subtotal,
-    deliveryFee,
+    deliveryFees,
+    deliveryCompanies,
     provinces,
     shipping,
     canPayOnline,
@@ -55,7 +58,6 @@ export default function Checkout({
 }: Props) {
     const { t } = useTranslation();
     const { user } = usePage().props.auth;
-    const total = subtotal + deliveryFee;
     // What was typed before leaving this page, for example to change the cart.
     const [draft] = useState(() => readCheckoutDraft(user.id));
     // The address from the profile comes first, then the one from the last order.
@@ -66,6 +68,9 @@ export default function Checkout({
     const [city, setCity] = useState(() =>
         findProvince(provinces, draft?.city ?? saved?.city ?? ''),
     );
+
+    const deliveryFee = city ? deliveryFees[city] : null;
+    const total = subtotal + (deliveryFee ?? 0);
 
     // Never replace what the customer already typed.
     const locationStatus = useDeliveryLocation(
@@ -174,7 +179,9 @@ export default function Checkout({
                                     </label>
                                     <CheckoutField
                                         id="address"
-                                        label={t('House and street')}
+                                        label={t(
+                                            'House and street, or delivery branch',
+                                        )}
                                         icon={Map}
                                         error={errors.address}
                                     >
@@ -184,7 +191,9 @@ export default function Checkout({
                                             required
                                             maxLength={255}
                                             autoComplete="street-address"
-                                            placeholder={t('House and street')}
+                                            placeholder={t(
+                                                'House and street, or delivery branch',
+                                            )}
                                             value={address}
                                             onChange={(event) =>
                                                 setAddress(event.target.value)
@@ -249,6 +258,38 @@ export default function Checkout({
                                                 )}
                                         </p>
                                     )}
+                                    <CheckoutField
+                                        id="delivery_company"
+                                        label={t('Delivery company')}
+                                        icon={ChevronDown}
+                                        error={errors.delivery_company}
+                                    >
+                                        <select
+                                            id="delivery_company"
+                                            name="delivery_company"
+                                            defaultValue={
+                                                draft?.delivery_company ?? ''
+                                            }
+                                            className={cn(
+                                                checkoutControl,
+                                                'appearance-none pr-12',
+                                            )}
+                                        >
+                                            <option value="">
+                                                {t('Any delivery company')}
+                                            </option>
+                                            {deliveryCompanies.map(
+                                                (company) => (
+                                                    <option
+                                                        key={company}
+                                                        value={company}
+                                                    >
+                                                        {company}
+                                                    </option>
+                                                ),
+                                            )}
+                                        </select>
+                                    </CheckoutField>
                                     <CheckoutField
                                         id="note"
                                         label={t(

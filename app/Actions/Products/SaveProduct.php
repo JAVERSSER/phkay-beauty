@@ -9,8 +9,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * @phpstan-type VariantData array{id: int|null, name: string, sku: string, price: int, stock: int, seen_stock: int, color: string|null}
- * @phpstan-type ProductData array{category_id: int, name: string, description: string, artwork: string, color: string, is_active: bool}
+ * @phpstan-type VariantData array{id: int|null, name: string, sku: string, price: int, original_price: int|null, stock: int, seen_stock: int, color: string|null}
+ * @phpstan-type ProductData array{category_id: int, name: string, description: string, artwork: string, color: string, is_active: bool, routine_step: int|null}
  */
 class SaveProduct
 {
@@ -46,6 +46,7 @@ class SaveProduct
                     'name' => $row['name'],
                     'sku' => $row['sku'],
                     'price' => $row['price'],
+                    'original_price' => $row['original_price'],
                     'color' => $row['color'],
                     'stock' => $this->newStock($variant, $row, $index),
                 ])->save();

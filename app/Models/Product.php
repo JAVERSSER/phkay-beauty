@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\OrderStatus;
+use App\Enums\RoutineStep;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,8 +22,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $color
  * @property int $price_from
  * @property bool $is_active
+ * @property RoutineStep|null $routine_step
  */
-#[Fillable(['category_id', 'name', 'slug', 'description', 'artwork', 'color', 'price_from', 'is_active'])]
+#[Fillable(['category_id', 'name', 'slug', 'description', 'artwork', 'color', 'price_from', 'is_active', 'routine_step'])]
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
@@ -48,6 +51,22 @@ class Product extends Model
         return $this->hasMany(ProductVariant::class);
     }
 
+    /** @return HasMany<Review, $this> */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    /** Only customers who really received the product may review it. */
+    public function wasDeliveredTo(?User $user): bool
+    {
+        return $user !== null && Order::query()
+            ->where('user_id', $user->id)
+            ->where('status', OrderStatus::Delivered)
+            ->whereHas('items', fn ($query) => $query->whereIn('product_variant_id', $this->variants()->select('id')))
+            ->exists();
+    }
+
     /** Copy the lowest variant price onto the product. */
     public function refreshPriceFrom(): void
     {
@@ -63,10 +82,12 @@ class Product extends Model
     public function scopeForCards(Builder $query): void
     {
         $query->where('is_active', true)
+            ->withCount('reviews')
+            ->withAvg('reviews', 'rating')
             ->with([
                 'category:id,name,slug',
                 'variants' => fn ($query) => $query
-                    ->select(['id', 'product_id', 'name', 'price', 'stock'])
+                    ->select(['id', 'product_id', 'name', 'price', 'original_price', 'stock'])
                     ->orderBy('id'),
             ]);
     }
@@ -85,6 +106,6 @@ class Product extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return ['is_active' => 'boolean', 'routine_step' => RoutineStep::class];
     }
 }

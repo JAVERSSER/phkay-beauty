@@ -6,6 +6,7 @@ enum OrderStatus: string
 {
     case Pending = 'pending';
     case Confirmed = 'confirmed';
+    case Packing = 'packing';
     case Shipped = 'shipped';
     case Delivered = 'delivered';
     case Cancelled = 'cancelled';
@@ -19,7 +20,8 @@ enum OrderStatus: string
     {
         return match ($this) {
             self::Pending => [self::Confirmed, self::Cancelled],
-            self::Confirmed => [self::Shipped, self::Cancelled],
+            self::Confirmed => [self::Packing, self::Cancelled],
+            self::Packing => [self::Shipped, self::Cancelled],
             self::Shipped => [self::Delivered, self::Cancelled],
             self::Delivered, self::Cancelled => [],
         };

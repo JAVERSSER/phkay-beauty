@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\RoutineStep;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Database\Seeder;
@@ -9,6 +10,16 @@ use Illuminate\Support\Str;
 
 class CatalogSeeder extends Seeder
 {
+    /** Where the sample skincare belongs in the routine. */
+    private const ROUTINE = [
+        'Night Rain Cleanser' => RoutineStep::FacialWash,
+        'Rice Milk Toner' => RoutineStep::Treatment,
+        'Lotus Dew Serum' => RoutineStep::Treatment,
+        'Moonlit Sleep Cream' => RoutineStep::Moisturizer,
+        'Noon Shield Sunscreen' => RoutineStep::Moisturizer,
+        'Cloud Cover Sun Milk' => RoutineStep::Moisturizer,
+    ];
+
     /**
      * Invented sample products. Each variant is [name, price in cents, stock, color].
      */
@@ -33,6 +44,7 @@ class CatalogSeeder extends Seeder
                     'artwork' => $artwork,
                     'color' => $color,
                     'price_from' => min(array_column($variants, 1)),
+                    'routine_step' => self::ROUTINE[$productName] ?? null,
                 ]);
                 // Different times, so "newest first" has a real order.
                 $product->created_at = now()->subMinutes($minutes += 37);

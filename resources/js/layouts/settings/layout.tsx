@@ -7,7 +7,6 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useTranslation } from '@/hooks/use-translation';
 import type { TranslationKey } from '@/lib/translate';
 import { cn, toUrl } from '@/lib/utils';
-import { edit as editAppearance } from '@/routes/appearance';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import type { NavItem } from '@/types';
@@ -23,34 +22,22 @@ const sidebarNavItems: (NavItem & { title: TranslationKey })[] = [
         href: editSecurity(),
         icon: null,
     },
-    {
-        title: 'Appearance',
-        href: editAppearance(),
-        icon: null,
-    },
 ];
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
     const { t } = useTranslation();
-    // Customers see these pages inside the shop, admins inside the admin area.
     const { user } = usePage().props.auth;
-    const isCustomer = !user.is_admin;
-    // Only admins have a password. Customers log in with Telegram or Google.
-    const navItems = sidebarNavItems.filter(
-        (item) => item.title !== 'Security' || user.is_admin,
-    );
+
+    // Customers have one page with its own design. Only admins have a password.
+    if (!user.is_admin) {
+        return children;
+    }
 
     return (
-        <div
-            className={
-                isCustomer
-                    ? 'mx-auto max-w-6xl px-4 pt-10 sm:px-6'
-                    : 'px-4 py-6'
-            }
-        >
+        <div className="px-4 py-6">
             <Heading
-                title={isCustomer ? t('Your profile') : t('Settings')}
+                title={t('Settings')}
                 description={t('Manage your profile and account settings')}
             />
 
@@ -60,7 +47,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                         className="flex flex-col space-y-1 space-x-0"
                         aria-label={t('Settings')}
                     >
-                        {navItems.map((item, index) => (
+                        {sidebarNavItems.map((item, index) => (
                             <Button
                                 key={`${toUrl(item.href)}-${index}`}
                                 size="sm"

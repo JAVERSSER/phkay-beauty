@@ -5,6 +5,8 @@ import { ProductArt } from '@/components/shop/product-art';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { routineNames, routineSteps } from '@/lib/routine';
+import type { RoutineStep } from '@/lib/routine';
 import { index, store, update } from '@/routes/admin/products';
 import type { Artwork } from '@/types';
 
@@ -17,11 +19,13 @@ type Product = {
     artwork: Artwork;
     color: string;
     is_active: boolean;
+    routine_step: RoutineStep | null;
     variants: {
         id: number;
         name: string;
         sku: string;
         price: number;
+        original_price: number | null;
         stock: number;
         color: string | null;
     }[];
@@ -40,6 +44,8 @@ type Option = {
     name: string;
     sku: string;
     price: string;
+    /** Empty when there is no discount. */
+    original_price: string;
     stock: string;
     seen_stock: number | null;
     color: string | null;
@@ -51,6 +57,7 @@ const newOption = (): Option => ({
     name: '',
     sku: '',
     price: '',
+    original_price: '',
     stock: '0',
     seen_stock: null,
     color: null,
@@ -67,11 +74,16 @@ export default function ProductForm({ product, categories, artworks }: Props) {
         artwork: product?.artwork ?? artworks[0],
         color: product?.color ?? '#7fb2d9',
         is_active: product?.is_active ?? true,
+        routine_step: product?.routine_step ?? null,
         variants: product
             ? product.variants.map((variant): Option => ({
                   ...variant,
                   key: String(variant.id),
                   price: (variant.price / 100).toFixed(2),
+                  original_price:
+                      variant.original_price === null
+                          ? ''
+                          : (variant.original_price / 100).toFixed(2),
                   stock: String(variant.stock),
                   seen_stock: variant.stock,
               }))
@@ -130,6 +142,33 @@ export default function ProductForm({ product, categories, artworks }: Props) {
                             {categories.map((category) => (
                                 <option key={category.id} value={category.id}>
                                     {category.name}
+                                </option>
+                            ))}
+                        </select>
+                    </Field>
+                    <Field
+                        id="routine_step"
+                        label="Skincare routine"
+                        error={errors.routine_step}
+                    >
+                        <select
+                            id="routine_step"
+                            className={selectClass}
+                            value={data.routine_step ?? ''}
+                            onChange={(e) =>
+                                setData(
+                                    'routine_step',
+                                    routineSteps.find(
+                                        (step) =>
+                                            String(step) === e.target.value,
+                                    ) ?? null,
+                                )
+                            }
+                        >
+                            <option value="">Not part of the routine</option>
+                            {routineSteps.map((step) => (
+                                <option key={step} value={step}>
+                                    Step {step}: {routineNames[step]}
                                 </option>
                             ))}
                         </select>
@@ -202,7 +241,8 @@ export default function ProductForm({ product, categories, artworks }: Props) {
                 </legend>
                 <p className="text-sm text-muted-foreground">
                     Sizes or shades customers can choose. Every product needs at
-                    least one.
+                    least one. To give a discount, also fill in the old price:
+                    customers see it crossed out, with the discount in percent.
                 </p>
                 <InputError className="mt-2" message={errors.variants} />
 
@@ -216,7 +256,7 @@ export default function ProductForm({ product, categories, artworks }: Props) {
                         return (
                             <li
                                 key={option.key}
-                                className="grid grid-cols-2 items-start gap-3 rounded-xl border p-4 lg:grid-cols-[2fr_2fr_1fr_1fr_auto_auto]"
+                                className="grid grid-cols-2 items-start gap-3 rounded-xl border p-4 lg:grid-cols-[2fr_2fr_1fr_1fr_1fr_auto_auto]"
                             >
                                 <Field
                                     id={id('name')}
@@ -269,6 +309,24 @@ export default function ProductForm({ product, categories, artworks }: Props) {
                                             })
                                         }
                                         required
+                                    />
+                                </Field>
+                                <Field
+                                    id={id('original_price')}
+                                    label="Old price ($)"
+                                    error={error('original_price')}
+                                >
+                                    <Input
+                                        id={id('original_price')}
+                                        type="number"
+                                        step="0.01"
+                                        min="0.01"
+                                        value={option.original_price}
+                                        onChange={(e) =>
+                                            setOption(position, {
+                                                original_price: e.target.value,
+                                            })
+                                        }
                                     />
                                 </Field>
                                 <Field

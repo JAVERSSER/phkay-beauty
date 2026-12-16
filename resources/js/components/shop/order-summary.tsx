@@ -16,8 +16,8 @@ export function OrderSummary({
     lines: Line[];
     /** In cents, with delivery. */
     total: number;
-    /** Zero for orders from before there was a fee. */
-    deliveryFee: number;
+    /** Null until the province is chosen. */
+    deliveryFee: number | null;
 }) {
     const { t } = useTranslation();
     return (
@@ -38,22 +38,24 @@ export function OrderSummary({
                     </li>
                 ))}
             </ul>
-            {deliveryFee > 0 && (
-                <div className="space-y-2 border-b py-4">
-                    <p className="flex justify-between">
-                        <span className="text-muted-foreground">
-                            {t('Subtotal')}
-                        </span>
-                        <span>{formatPrice(total - deliveryFee)}</span>
-                    </p>
-                    <p className="flex justify-between">
-                        <span className="text-muted-foreground">
-                            {t('Delivery fee')}
-                        </span>
-                        <span>{formatPrice(deliveryFee)}</span>
-                    </p>
-                </div>
-            )}
+            <div className="space-y-2 border-b py-4">
+                <p className="flex justify-between">
+                    <span className="text-muted-foreground">
+                        {t('Subtotal')}
+                    </span>
+                    <span>{formatPrice(total - (deliveryFee ?? 0))}</span>
+                </p>
+                <p className="flex justify-between">
+                    <span className="text-muted-foreground">
+                        {t('Delivery fee')}
+                    </span>
+                    <span>
+                        {deliveryFee === null
+                            ? t('Choose a province')
+                            : formatPrice(deliveryFee)}
+                    </span>
+                </p>
+            </div>
             <p className="flex justify-between py-4 text-lg font-semibold">
                 <span>{t('Total')}</span>
                 <span>{formatPrice(total)}</span>

@@ -43,6 +43,8 @@ function telegramAnswers(array $claims = [], bool $forged = false): ArrayObject
         'iat' => time(), 'exp' => time() + 3600, ...$claims,
     ], $forged ? $make() : $key, 'RS256', 'key-1');
 
+    // The last login is remembered until then.
+    Socialite::forgetDrivers();
     $sent = new ArrayObject;
     $stack = HandlerStack::create(new MockHandler([
         new Response(200, [], json_encode(['access_token' => 'token', 'id_token' => $token])),
@@ -59,9 +61,8 @@ function telegramAnswers(array $claims = [], bool $forged = false): ArrayObject
     return $sent;
 }
 
-test('the login page is shown and phone login is gone', function () {
+test('the login page is shown', function () {
     $this->get(route('login'))->assertInertia(fn (Assert $page) => $page->component('auth/social-login'));
-    $this->post('/login/phone', ['phone' => '012345678'])->assertNotFound();
     $this->get('/auth/facebook/redirect')->assertNotFound();
 });
 
@@ -74,6 +75,16 @@ test('the buttons go to the provider and ask to come back to the shop', function
         ->and($query['client_id'])->toBe('12345')
         ->and($query['state'])->not->toBeEmpty();
 })->with([['google', 'accounts.google.com'], ['telegram', 'oauth.telegram.org']]);
+
+test('a login that starts at another address of the shop moves to the right one', function () {
+    config(['app.url' => 'https://shop.test']);
+
+    $this->get('https://www.shop.test/auth/telegram/redirect')->assertRedirect('https://shop.test/auth/telegram/redirect?moved=1');
+
+    foreach (['https://shop.test/auth/telegram/redirect', 'https://www.shop.test/auth/telegram/redirect?moved=1'] as $url) {
+        expect($this->get($url)->headers->get('Location'))->toStartWith('https://oauth.telegram.org/auth?');
+    }
+});
 
 test('a provider without keys shows a message', function () {
     config(['services.google.client_id' => null]);
@@ -166,6 +177,88 @@ test('https from a proxy is only believed when the proxy is trusted', function (
 
     expect(parse_url($url, PHP_URL_SCHEME))->toBe($scheme);
 })->with([[null, 'http'], ['*', 'https'], ['127.0.0.1', 'https'], ['10.0.0.1', 'http']]);
+
+/** Log in with Telegram, with a phone number in the signed token. */
+function telegramLogin(array $claims): void
+{
+    telegramAnswers($claims);
+    test()->withSession(['state' => 'state', 'code_verifier' => 'verifier'])
+        ->get(route('social-login.callback', ['provider' => 'telegram', 'code' => 'code', 'state' => 'state']));
+    test()->assertAuthenticated();
+}
+
+test('the picture is saved and follows the newest login', function () {
+    telegramLogin(['picture' => 'https://cdn.example.com/old.jpg']);
+    expect(User::sole()->avatar)->toBe('https://cdn.example.com/old.jpg');
+
+    $this->post(route('logout'));
+    telegramLogin(['picture' => 'https://cdn.example.com/new.jpg']);
+    expect(User::sole()->avatar)->toBe('https://cdn.example.com/new.jpg');
+
+    $this->post(route('logout'));
+    telegramLogin(['picture' => 'javascript:alert(1)']);
+    expect(User::sole()->avatar)->toBe('https://cdn.example.com/new.jpg');
+});
+
+test('the telegram username is saved once, so customers can change it', function () {
+    telegramLogin(['preferred_username' => 'sokha']);
+    expect(User::sole()->telegram_username)->toBe('sokha');
+
+    User::sole()->update(['telegram_username' => 'other_name']);
+    $this->post(route('logout'));
+    telegramLogin(['preferred_username' => 'sokha']);
+    expect(User::sole()->telegram_username)->toBe('other_name');
+});
+
+test('telegram is asked for the phone number', function () {
+    expect($this->get(route('social-login.redirect', 'telegram'))->headers->get('Location'))->toContain('scope=openid+profile+phone');
+});
+
+test('the phone number from telegram is saved, also for customers who joined before', function () {
+    $user = User::factory()->create(['phone' => null]);
+    $user->forceFill(['telegram_id' => '987'])->save();
+
+    telegramLogin(['phone_number' => '85512345678', 'phone_number_verified' => true]);
+
+    expect($user->refresh()->phone)->toBe('+85512345678')->and(User::count())->toBe(1);
+});
+
+test('telegram login works without a usable phone number', function (array $claims) {
+    telegramLogin($claims);
+
+    expect(User::sole()->phone)->toBeNull();
+})->with([
+    'not shared' => [[]],
+    'not verified' => [['phone_number' => '85512345678', 'phone_number_verified' => false]],
+    'not a number' => [['phone_number' => 'hello']],
+]);
+
+test('a customer who logged in by sms keeps the same account with telegram', function (string $name, string $expected) {
+    $user = User::factory()->create(['phone' => '+85512345678', 'name' => $name]);
+
+    telegramLogin(['phone_number' => '85512345678']);
+
+    $this->assertAuthenticatedAs($user);
+    expect($user->refresh()->only(['telegram_id', 'name']))->toBe(['telegram_id' => '987', 'name' => $expected])->and(User::count())->toBe(1);
+})->with([['+85512345678', 'Sokha'], ['Dara', 'Dara']]);
+
+test('a phone number does not open another telegram account or an admin', function (array $owner) {
+    $other = User::factory()->create(['phone' => '+85512345678']);
+    $other->forceFill($owner)->save();
+
+    telegramLogin(['phone_number' => '85512345678']);
+
+    expect(auth()->id())->not->toBe($other->id)->and(auth()->user()->phone)->toBeNull();
+})->with([[['telegram_id' => '111']], [['is_admin' => true]]]);
+
+test('an admin does not get a phone, because it could log in by sms', function () {
+    $admin = User::factory()->admin()->create(['phone' => null]);
+    $admin->forceFill(['telegram_id' => '987'])->save();
+
+    telegramLogin(['phone_number' => '85512345678']);
+
+    expect($admin->refresh()->phone)->toBeNull();
+});
 
 test('telegram tokens that are forged, expired or for another site are refused', function (array $claims, bool $forged) {
     $sent = telegramAnswers($claims, $forged);

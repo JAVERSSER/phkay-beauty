@@ -1,8 +1,12 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import { home, privacy, terms } from '@/routes';
+import { store } from '@/routes/phone-login';
 import { redirect } from '@/routes/social-login';
 
 function TelegramIcon() {
@@ -63,7 +67,40 @@ export default function SocialLogin() {
                     Sign in to {name}
                 </h1>
 
-                <div className="mt-8 grid gap-4">
+                <Form {...store.form()} className="mt-8 grid gap-3">
+                    {({ errors, processing }) => (
+                        <>
+                            <Label htmlFor="phone">Phone number</Label>
+                            <Input
+                                id="phone"
+                                name="phone"
+                                type="tel"
+                                autoComplete="tel"
+                                placeholder="012 345 678"
+                                maxLength={30}
+                                required
+                                className="h-12 text-base"
+                                aria-invalid={errors.phone !== undefined}
+                                aria-describedby="phone-error"
+                            />
+                            <InputError
+                                id="phone-error"
+                                role="alert"
+                                message={errors.phone}
+                            />
+                            <Button className="h-12" disabled={processing}>
+                                {processing && <Spinner />}
+                                Send code by SMS
+                            </Button>
+                        </>
+                    )}
+                </Form>
+
+                <div className="my-6 flex items-center gap-4 text-sm text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+                    or
+                </div>
+
+                <div className="grid gap-4">
                     {providers.map(({ id, label, Icon }) => (
                         <Button
                             key={id}

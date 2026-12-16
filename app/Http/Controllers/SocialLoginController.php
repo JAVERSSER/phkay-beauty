@@ -3,24 +3,35 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Auth\FindOrCreateCustomer;
+use App\Actions\Auth\LogInCustomer;
 use App\Enums\LoginProvider;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Laravel\Socialite\Facades\Socialite;
 use Symfony\Component\HttpFoundation\RedirectResponse as ProviderRedirect;
 use Throwable;
 
 class SocialLoginController extends Controller
 {
-    public function redirect(LoginProvider $provider): ProviderRedirect
+    public function redirect(Request $request, LoginProvider $provider): ProviderRedirect
     {
-        return $provider->isConfigured()
-            ? Socialite::driver($provider->value)->redirect()
-            : $this->failed(__('This login is not available yet. Please try the other one.'));
+        if (! $provider->isConfigured()) {
+            return $this->failed(__('This login is not available yet. Please try the other one.'));
+        }
+
+        // The provider sends people back to APP_URL. If they start at another address of
+        // the shop, like without www, their session is not there. So move them first, but
+        // only once, in case a proxy hides the address they really use.
+        $shop = config()->string('app.url');
+
+        if ($request->getHttpHost() !== Request::create($shop)->getHttpHost() && ! $request->has('moved')) {
+            return redirect()->away(rtrim($shop, '/').route('social-login.redirect', [$provider, 'moved' => 1], absolute: false));
+        }
+
+        return Socialite::driver($provider->value)->redirect();
     }
 
-    public function callback(Request $request, LoginProvider $provider, FindOrCreateCustomer $findOrCreateCustomer): RedirectResponse
+    public function callback(Request $request, LoginProvider $provider, FindOrCreateCustomer $findOrCreateCustomer, LogInCustomer $logInCustomer): RedirectResponse
     {
         // Without a code they pressed cancel, or opened this address by hand.
         if (! $provider->isConfigured() || ! is_string($request->query('code'))) {
@@ -35,19 +46,7 @@ class SocialLoginController extends Controller
             return $this->failed(__('You were not logged in. Please try again.'));
         }
 
-        $user = $findOrCreateCustomer->handle($provider, $login);
-
-        // Accounts with an authenticator app still need that second step.
-        if ($user->hasEnabledTwoFactorAuthentication()) {
-            $request->session()->put(['login.id' => $user->id, 'login.remember' => true]);
-
-            return to_route('two-factor.login');
-        }
-
-        Auth::login($user, remember: true);
-        $request->session()->regenerate();
-
-        return redirect()->intended(route('dashboard'));
+        return $logInCustomer->handle($request, $findOrCreateCustomer->handle($provider, $login));
     }
 
     private function failed(string $message): RedirectResponse

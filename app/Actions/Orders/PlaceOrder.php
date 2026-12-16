@@ -2,10 +2,12 @@
 
 namespace App\Actions\Orders;
 
+use App\Enums\Province;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\ProductVariant;
 use App\Models\User;
+use App\Services\DeliveryFee;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -18,7 +20,7 @@ class PlaceOrder
      * stock goes down, or nothing changes at all.
      *
      * @param  array<int, int>  $quantities  [variant id => quantity]
-     * @param  array{name: string, phone: string, address: string, city: string, note?: string|null, contact_telegram?: bool}  $delivery
+     * @param  array{name: string, phone: string, address: string, city: string, note?: string|null, contact_telegram?: bool, delivery_company?: string|null}  $delivery
      * @param  int  $expectedTotal  The total in cents that the customer saw, with delivery
      * @param  bool  $payOnline  Pay with ABA instead of cash on delivery
      */
@@ -42,7 +44,7 @@ class PlaceOrder
                 $this->fail(__('An item in your cart is no longer sold. Please review your cart.'));
             }
 
-            $total = Order::DELIVERY_FEE;
+            $subtotal = 0;
             $items = [];
 
             foreach ($variants as $variant) {
@@ -64,7 +66,7 @@ class PlaceOrder
                     $this->fail(__('Sorry, there is not enough :product (:option) left.', ['product' => $product->name, 'option' => $variant->name]));
                 }
 
-                $total += $variant->price * $quantity;
+                $subtotal += $variant->price * $quantity;
                 $items[] = [
                     'product_variant_id' => $variant->id,
                     'product_name' => $product->name,
@@ -74,11 +76,18 @@ class PlaceOrder
                 ];
             }
 
+            $deliveryFee = DeliveryFee::for(
+                Province::from($delivery['city']),
+                $subtotal,
+                $variants->unique('product_id')->count(),
+            );
+            $total = $subtotal + $deliveryFee;
+
             if ($total !== $expectedTotal) {
                 $this->fail(__('A price changed while you were shopping. Please check the new total.'));
             }
 
-            $order = Order::create([...$delivery, 'user_id' => $user->id, 'total' => $total, 'delivery_fee' => Order::DELIVERY_FEE]);
+            $order = Order::create([...$delivery, 'user_id' => $user->id, 'total' => $total, 'delivery_fee' => $deliveryFee]);
             $order->items()->createMany($items);
 
             if ($payOnline) {

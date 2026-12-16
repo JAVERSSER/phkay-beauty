@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Resources\ProductCardResource;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Review;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -18,6 +19,9 @@ class ProductController extends Controller
 
     /** How many products the live search shows before "Show all results". */
     private const SEARCH_RESULTS = 8;
+
+    /** How many of the newest reviews a product page shows. */
+    private const REVIEWS = 20;
 
     /** Allowed sort options: [column, direction]. */
     private const SORTS = [
@@ -77,19 +81,31 @@ class ProductController extends Controller
         ]);
     }
 
-    public function show(Product $product): Response
+    public function show(Request $request, Product $product): Response
     {
         abort_unless($product->is_active, 404);
 
         $product->load([
             'category:id,name,slug',
             'variants' => fn ($query) => $query
-                ->select(['id', 'product_id', 'name', 'price', 'stock', 'color'])
+                ->select(['id', 'product_id', 'name', 'price', 'original_price', 'stock', 'color'])
                 ->orderBy('id'),
         ]);
 
+        $product->loadCount('reviews')->loadAvg('reviews', 'rating');
+        $user = $request->user();
+
         return Inertia::render('shop/product', [
-            'product' => $product->only(['id', 'name', 'slug', 'description', 'artwork', 'color', 'category', 'variants']),
+            'product' => $product->only(['id', 'name', 'slug', 'description', 'artwork', 'color', 'category', 'variants', 'routine_step']),
+            'rating' => round((float) $product->getAttribute('reviews_avg_rating'), 1),
+            'reviewsCount' => (int) $product->getAttribute('reviews_count'),
+            'reviews' => $product->reviews()->with('user:id,name')->latest()->latest('id')->limit(self::REVIEWS)->get()
+                ->map(fn (Review $review): array => [
+                    ...$review->only(['id', 'rating', 'comment', 'created_at']),
+                    'author' => $review->author(),
+                ]),
+            'canReview' => $product->wasDeliveredTo($user),
+            'ownReview' => $user === null ? null : $product->reviews()->where('user_id', $user->id)->first(['rating', 'comment']),
             'related' => ProductCardResource::collection(
                 Product::query()
                     ->forCards()

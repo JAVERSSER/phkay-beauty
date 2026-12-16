@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\DeliveryCompany;
 use App\Enums\Province;
 use App\Services\PayWay\PayWay;
 use Illuminate\Foundation\Http\FormRequest;
@@ -20,6 +21,7 @@ class CheckoutRequest extends FormRequest
             'city' => ['required', Rule::enum(Province::class)],
             'note' => ['nullable', 'string', 'max:500'],
             'contact_telegram' => ['nullable', 'boolean'],
+            'delivery_company' => ['nullable', Rule::enum(DeliveryCompany::class)],
             'total' => ['required', 'integer'],
             'terms' => ['accepted'],
             'payment_method' => ['nullable', app(PayWay::class)->isConfigured() ? 'in:cash,aba' : 'in:cash'],
@@ -31,7 +33,7 @@ class CheckoutRequest extends FormRequest
         return $this->input('payment_method') === 'aba';
     }
 
-    /** @return array{name: string, phone: string, address: string, city: string, note: string|null, contact_telegram: bool} */
+    /** @return array{name: string, phone: string, address: string, city: string, note: string|null, contact_telegram: bool, delivery_company: string|null} */
     public function delivery(): array
     {
         return [
@@ -41,6 +43,7 @@ class CheckoutRequest extends FormRequest
             'city' => $this->string('city')->toString(),
             'note' => $this->filled('note') ? $this->string('note')->toString() : null,
             'contact_telegram' => $this->boolean('contact_telegram'),
+            'delivery_company' => $this->filled('delivery_company') ? $this->string('delivery_company')->toString() : null,
         ];
     }
 

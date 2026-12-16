@@ -7,6 +7,8 @@ export type CheckoutDraft = {
     address: string;
     city: string;
     note: string;
+    /** Missing in drafts from before customers could choose. */
+    delivery_company?: string;
     contact_telegram: boolean;
     payment_method: string;
 };
@@ -41,6 +43,7 @@ export function saveCheckoutDraft(userId: number, form: HTMLFormElement): void {
         address: text('address'),
         city: text('city'),
         note: text('note'),
+        delivery_company: text('delivery_company'),
         contact_telegram: data.has('contact_telegram'),
         payment_method: text('payment_method'),
     };

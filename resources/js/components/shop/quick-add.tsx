@@ -1,23 +1,20 @@
-import { router, usePage } from '@inertiajs/react';
 import { Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { useCart } from '@/hooks/use-cart';
 import { useTranslation } from '@/hooks/use-translation';
 import { formatPrice } from '@/lib/money';
-import { destroy, store, update } from '@/routes/cart';
 import type { ProductCardData } from '@/types';
 
 /** - and + buttons on a product card. They change the cart right away. */
 export function QuickAdd({ product }: { product: ProductCardData }) {
     const { t } = useTranslation();
-    const { cartQuantities } = usePage().props;
-    const [busy, setBusy] = useState(false);
+    const { quantities, setQuantity } = useCart();
     const { variants } = product;
     const [selectedId, setSelectedId] = useState(
         () =>
             (
-                variants.find(({ id }) => cartQuantities[id]) ??
+                variants.find(({ id }) => quantities[id]) ??
                 variants.find(({ stock }) => stock > 0)
             )?.id,
     );
@@ -28,46 +25,13 @@ export function QuickAdd({ product }: { product: ProductCardData }) {
         return null;
     }
 
-    const inCart = cartQuantities[selected.id] ?? 0;
+    const inCart = quantities[selected.id] ?? 0;
 
-    const options = {
-        preserveScroll: true,
-        preserveState: true,
-        // Product pages loaded ahead of time still show the old cart.
-        invalidateCacheTags: 'cart',
-        onStart: () => setBusy(true),
-        onFinish: () => setBusy(false),
-        onError: (errors: Record<string, string>) => {
-            toast.error(Object.values(errors)[0]);
-        },
-    };
+    const addOne = () => setQuantity(selected.id, inCart + 1);
 
-    const addOne = () => {
-        if (inCart === 0) {
-            router.post(
-                store(),
-                { variant_id: selected.id, quantity: 1 },
-                options,
-            );
-        } else {
-            router.patch(
-                update(selected.id),
-                { quantity: inCart + 1 },
-                options,
-            );
-        }
-    };
-
-    const takeOne = () => {
-        // Jump straight to what is left if stock dropped.
-        const quantity = Math.min(inCart - 1, selected.stock);
-
-        if (quantity < 1) {
-            router.delete(destroy(selected.id), options);
-        } else {
-            router.patch(update(selected.id), { quantity }, options);
-        }
-    };
+    // Jump straight to what is left if stock dropped.
+    const takeOne = () =>
+        setQuantity(selected.id, Math.min(inCart - 1, selected.stock));
 
     return (
         <div className="mt-auto grid gap-2 pt-3">
@@ -75,7 +39,6 @@ export function QuickAdd({ product }: { product: ProductCardData }) {
                 <select
                     aria-label={`${t('Choose an option')}: ${product.name}`}
                     value={selected.id}
-                    disabled={busy}
                     onChange={(event) =>
                         setSelectedId(Number(event.target.value))
                     }
@@ -85,7 +48,7 @@ export function QuickAdd({ product }: { product: ProductCardData }) {
                         <option
                             key={id}
                             value={id}
-                            disabled={stock === 0 && !cartQuantities[id]}
+                            disabled={stock === 0 && !quantities[id]}
                         >
                             {name}, {formatPrice(price)}
                         </option>
@@ -100,7 +63,7 @@ export function QuickAdd({ product }: { product: ProductCardData }) {
                     aria-label={t('One less :product', {
                         product: product.name,
                     })}
-                    disabled={busy || inCart === 0}
+                    disabled={inCart === 0}
                     onClick={takeOne}
                 >
                     <Minus />
@@ -114,7 +77,7 @@ export function QuickAdd({ product }: { product: ProductCardData }) {
                     aria-label={t('One more :product', {
                         product: product.name,
                     })}
-                    disabled={busy || inCart >= selected.stock}
+                    disabled={inCart >= selected.stock}
                     onClick={addOne}
                 >
                     <Plus />

@@ -149,7 +149,7 @@ test('product cards know their options and what is in the cart', function () {
     $variant = ProductVariant::factory()->create(['name' => '30 ml', 'price' => 500, 'stock' => 4]);
 
     $this->get(route('products.index'))->assertInertia(fn (Assert $page) => $page
-        ->where('products.data.0.variants', [['id' => $variant->id, 'name' => '30 ml', 'price' => 500, 'stock' => 4]])
+        ->where('products.data.0.variants', [['id' => $variant->id, 'name' => '30 ml', 'original_price' => null, 'price' => 500, 'stock' => 4]])
         ->where('cartQuantities', []));
 
     $this->withSession(['cart' => [$variant->id => 2]])

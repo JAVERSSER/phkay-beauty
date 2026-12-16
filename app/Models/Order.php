@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\DeliveryCompany;
 use App\Enums\OrderStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -22,15 +23,14 @@ use Illuminate\Support\Carbon;
  * @property string $city
  * @property string|null $note
  * @property bool $contact_telegram
+ * @property DeliveryCompany|null $delivery_company
+ * @property string|null $tracking_number
  * @property Carbon|null $created_at
  * @property-read Payment|null $payment
  */
-#[Fillable(['user_id', 'status', 'total', 'delivery_fee', 'name', 'phone', 'address', 'city', 'note', 'contact_telegram'])]
+#[Fillable(['user_id', 'status', 'total', 'delivery_fee', 'name', 'phone', 'address', 'city', 'note', 'contact_telegram', 'delivery_company', 'tracking_number'])]
 class Order extends Model
 {
-    /** In cents, the same for every province. */
-    public const int DELIVERY_FEE = 150;
-
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
@@ -84,6 +84,6 @@ class Order extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['status' => OrderStatus::class, 'contact_telegram' => 'boolean'];
+        return ['status' => OrderStatus::class, 'contact_telegram' => 'boolean', 'delivery_company' => DeliveryCompany::class];
     }
 }

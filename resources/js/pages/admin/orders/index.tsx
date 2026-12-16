@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { OrderStatusBadge } from '@/components/order-status';
+import { LowStockAlert } from '@/components/low-stock-alert';
 import { Pagination } from '@/components/pagination';
 import { formatDate } from '@/lib/date';
 import { formatPrice } from '@/lib/money';
@@ -12,6 +13,7 @@ type Props = {
     counts: Partial<Record<OrderStatus, number>>;
     statuses: OrderStatus[];
     status: OrderStatus | null;
+    lowStock: number;
 };
 
 export default function AdminOrders({
@@ -19,6 +21,7 @@ export default function AdminOrders({
     counts,
     statuses,
     status,
+    lowStock,
 }: Props) {
     const tabs = [
         {
@@ -32,6 +35,7 @@ export default function AdminOrders({
         <div className="p-4 md:p-6">
             <Head title="Orders" />
             <h1 className="font-display text-2xl font-bold">Orders</h1>
+            <LowStockAlert count={lowStock} />
 
             <nav
                 aria-label="Order status"

@@ -11,6 +11,8 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             name: string;
+            /** Real products are on sale, so the shop may say it is official. */
+            official: boolean;
             locale: Locale;
             auth: Auth;
             cartCount: number;

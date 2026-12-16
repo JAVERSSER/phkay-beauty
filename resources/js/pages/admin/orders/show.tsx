@@ -1,24 +1,29 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Form, Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { OrderStatusBadge } from '@/components/order-status';
 import { OrderSummary } from '@/components/shop/order-summary';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { formatDate } from '@/lib/date';
-import { index, update } from '@/routes/admin/orders';
+import { index, tracking, update } from '@/routes/admin/orders';
 import type { Order, OrderStatus } from '@/types';
 
 type Props = {
     order: Order & { contact_telegram: boolean };
     email: string | null;
+    telegram: string | null;
     accountDeleted: boolean;
     next: OrderStatus[];
+    deliveryCompanies: string[];
     payment: { tran_id: string; paid_at: string | null } | null;
 };
 
 const actions: Record<OrderStatus, string> = {
     pending: 'Mark as pending',
     confirmed: 'Confirm order',
+    packing: 'Start packing',
     shipped: 'Mark as shipped',
     delivered: 'Mark as delivered',
     cancelled: 'Cancel order',
@@ -27,8 +32,10 @@ const actions: Record<OrderStatus, string> = {
 export default function AdminOrder({
     order,
     email,
+    telegram,
     accountDeleted,
     next,
+    deliveryCompanies,
     payment,
 }: Props) {
     const { errors } = usePage().props;
@@ -124,12 +131,79 @@ export default function AdminOrder({
                         {order.phone}
                         {order.contact_telegram && ' (contact on Telegram)'}
                         <br />
+                        {telegram && (
+                            <>
+                                <a
+                                    href={`https://t.me/${telegram}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="underline underline-offset-4"
+                                >
+                                    @{telegram}
+                                </a>
+                                <br />
+                            </>
+                        )}
                         {accountDeleted ? 'Account deleted' : email}
                     </address>
                     {order.note && (
                         <p className="mt-3 text-muted-foreground">
                             Note: {order.note}
                         </p>
+                    )}
+                    {order.status !== 'cancelled' && (
+                        <Form
+                            {...tracking.form(order.id)}
+                            options={{ preserveScroll: true }}
+                            className="mt-6 grid gap-3"
+                        >
+                            {({ processing, errors }) => (
+                                <>
+                                    <Label htmlFor="delivery_company">
+                                        Delivery company
+                                    </Label>
+                                    <select
+                                        id="delivery_company"
+                                        name="delivery_company"
+                                        defaultValue={
+                                            order.delivery_company ?? ''
+                                        }
+                                        className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                                    >
+                                        <option value="">Not chosen</option>
+                                        {deliveryCompanies.map((company) => (
+                                            <option key={company}>
+                                                {company}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <InputError
+                                        message={errors.delivery_company}
+                                    />
+                                    <Label htmlFor="tracking_number">
+                                        Tracking number
+                                    </Label>
+                                    <Input
+                                        id="tracking_number"
+                                        name="tracking_number"
+                                        maxLength={100}
+                                        defaultValue={
+                                            order.tracking_number ?? ''
+                                        }
+                                    />
+                                    <InputError
+                                        message={errors.tracking_number}
+                                    />
+                                    <Button
+                                        type="submit"
+                                        variant="outline"
+                                        disabled={processing}
+                                    >
+                                        Save tracking details
+                                    </Button>
+                                </>
+                            )}
+                        </Form>
                     )}
                 </section>
             </div>

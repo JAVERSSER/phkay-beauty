@@ -1,3 +1,5 @@
+import type { RoutineStep } from '@/lib/routine';
+
 export type Artwork =
     | 'bottle'
     | 'dropper'
@@ -24,7 +26,13 @@ export type ProductCardData = {
     /** Lowest price, in cents. */
     price_from: number;
     category: string | null;
-    variants: Pick<ProductVariant, 'id' | 'name' | 'price' | 'stock'>[];
+    variants: Pick<
+        ProductVariant,
+        'id' | 'name' | 'price' | 'original_price' | 'stock'
+    >[];
+    /** Average stars, or 0 without reviews. */
+    rating: number;
+    reviews_count: number;
     in_stock: boolean;
 };
 
@@ -33,6 +41,8 @@ export type ProductVariant = {
     name: string;
     /** Price in cents. */
     price: number;
+    /** The price before the discount, when it is on sale. */
+    original_price: number | null;
     stock: number;
     color: string | null;
 };
@@ -46,6 +56,16 @@ export type ProductDetail = {
     color: string;
     category: Pick<Category, 'id' | 'name' | 'slug'>;
     variants: ProductVariant[];
+    routine_step: RoutineStep | null;
+};
+
+export type OwnReview = { rating: number; comment: string | null };
+
+export type Review = OwnReview & {
+    id: number;
+    created_at: string;
+    /** First name, or null when the customer has none. */
+    author: string | null;
 };
 
 export type CartLine = {
@@ -73,6 +93,7 @@ export type Paginated<T> = {
 export type OrderStatus =
     | 'pending'
     | 'confirmed'
+    | 'packing'
     | 'shipped'
     | 'delivered'
     | 'cancelled';
@@ -111,6 +132,8 @@ export type Order = {
     address: string;
     city: string;
     note: string | null;
+    delivery_company: string | null;
+    tracking_number: string | null;
     items: {
         id: number;
         product_name: string;

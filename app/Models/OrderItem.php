@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $id
@@ -15,4 +16,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $quantity
  */
 #[Fillable(['product_variant_id', 'product_name', 'variant_name', 'price', 'quantity'])]
-class OrderItem extends Model {}
+class OrderItem extends Model
+{
+    /** @return BelongsTo<ProductVariant, $this> */
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(ProductVariant::class, 'product_variant_id');
+    }
+}

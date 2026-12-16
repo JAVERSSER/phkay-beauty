@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-/** The only ways a customer can log in. */
+/** Other sites a customer can log in with. They can also use their phone. */
 enum LoginProvider: string
 {
     case Telegram = 'telegram';

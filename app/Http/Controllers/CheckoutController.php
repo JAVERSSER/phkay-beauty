@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Actions\Orders\PlaceOrder;
 use App\Actions\Orders\RequestPaymentQr;
+use App\Enums\DeliveryCompany;
 use App\Enums\Province;
 use App\Http\Requests\CheckoutRequest;
 use App\Models\Order;
 use App\Services\Cart;
+use App\Services\DeliveryFee;
 use App\Services\PayWay\PayWay;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,7 +35,8 @@ class CheckoutController extends Controller
         return Inertia::render('shop/checkout', [
             'lines' => $lines,
             'subtotal' => Cart::total($lines),
-            'deliveryFee' => Order::DELIVERY_FEE,
+            'deliveryFees' => DeliveryFee::forCart($lines),
+            'deliveryCompanies' => array_column(DeliveryCompany::cases(), 'value'),
             'provinces' => array_column(Province::cases(), 'value'),
             // One to three days from now, on the calendar in Cambodia.
             'shipping' => [

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Settings;
 
 use App\Concerns\ProfileValidationRules;
+use App\Enums\Gender;
 use App\Enums\Province;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -21,6 +22,10 @@ class ProfileUpdateRequest extends FormRequest
         if (config('fortify.lowercase_usernames') && is_string($this->input('email'))) {
             $this->merge(['email' => Str::lower($this->input('email'))]);
         }
+
+        if (is_string($this->input('telegram_username'))) {
+            $this->merge(['telegram_username' => ltrim($this->input('telegram_username'), '@')]);
+        }
     }
 
     /**
@@ -34,6 +39,10 @@ class ProfileUpdateRequest extends FormRequest
             ...$this->profileRules($this->user()->id),
             'address' => ['nullable', 'required_with:city', 'string', 'max:255'],
             'city' => ['nullable', 'required_with:address', Rule::enum(Province::class)],
+            'gender' => ['nullable', Rule::enum(Gender::class)],
+            'birthday' => ['nullable', 'date_format:Y-m-d', 'after:1900-01-01', 'before:today'],
+            'nationality' => ['nullable', 'string', 'max:60'],
+            'telegram_username' => ['nullable', 'string', 'regex:/^[A-Za-z][A-Za-z0-9_]{3,31}$/'],
         ];
 
         // Only admins log in with their email. Customers can leave the email empty.

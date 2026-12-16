@@ -1,4 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import { LowStockAlert } from '@/components/low-stock-alert';
 import { Pagination } from '@/components/pagination';
 import { ProductArt } from '@/components/shop/product-art';
 import { Button } from '@/components/ui/button';
@@ -18,14 +19,21 @@ type Row = {
     is_active: boolean;
     category: string | null;
     stock: number;
+    /** Options that are almost or completely sold out. */
+    low: { id: number; name: string; stock: number }[];
 };
 
 export default function AdminProducts({
     products,
     q,
+    low,
+    lowStock,
 }: {
     products: Paginated<Row>;
     q: string;
+    /** Only products with low stock are listed. */
+    low: boolean;
+    lowStock: number;
 }) {
     return (
         <div className="p-4 md:p-6">
@@ -36,6 +44,20 @@ export default function AdminProducts({
                     <Link href={create()}>Add product</Link>
                 </Button>
             </div>
+
+            {low ? (
+                <p className="mt-4 text-sm">
+                    Only products with low stock.{' '}
+                    <Link
+                        href={index()}
+                        className="font-medium underline underline-offset-4"
+                    >
+                        Show all products
+                    </Link>
+                </p>
+            ) : (
+                <LowStockAlert count={lowStock} />
+            )}
 
             <Form {...index.form()} role="search" className="mt-4 flex gap-2">
                 <Input
@@ -109,11 +131,19 @@ export default function AdminProducts({
                                     <td
                                         className={cn(
                                             'py-2 text-right',
-                                            product.stock <= 10 &&
+                                            product.low.length > 0 &&
                                                 'font-semibold text-red-600 dark:text-red-400',
                                         )}
                                     >
                                         {product.stock}
+                                        {product.low.map((option) => (
+                                            <span
+                                                key={option.id}
+                                                className="block text-xs font-normal whitespace-nowrap"
+                                            >
+                                                {option.name}: {option.stock}
+                                            </span>
+                                        ))}
                                     </td>
                                 </tr>
                             ))}

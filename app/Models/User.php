@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Gender;
 use App\Enums\Locale;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -22,6 +23,11 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $phone
  * @property string|null $telegram_id
  * @property string|null $google_id
+ * @property string|null $avatar
+ * @property string|null $telegram_username
+ * @property Gender|null $gender
+ * @property Carbon|null $birthday
+ * @property string|null $nationality
  * @property string|null $address
  * @property string|null $city
  * @property array<int, int>|null $cart
@@ -36,7 +42,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'phone', 'address', 'city', 'password', 'locale'])]
+#[Fillable(['name', 'email', 'phone', 'address', 'city', 'password', 'locale', 'gender', 'birthday', 'nationality', 'telegram_username'])]
 #[Hidden(['cart', 'password', 'telegram_id', 'google_id', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
@@ -58,6 +64,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'password' => 'hashed',
             'is_admin' => 'boolean',
             'cart' => 'array',
+            'gender' => Gender::class,
+            'birthday' => 'date:Y-m-d',
             'locale' => Locale::class,
             'two_factor_confirmed_at' => 'datetime',
         ];

@@ -3,9 +3,11 @@
 namespace App\Http\Requests\Admin;
 
 use App\Actions\Products\SaveProduct;
+use App\Enums\RoutineStep;
 use App\Models\Product;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Enum;
 use Illuminate\Validation\Rules\Exists;
 use Illuminate\Validation\Rules\In;
 use Illuminate\Validation\Rules\Unique;
@@ -18,7 +20,7 @@ class ProductRequest extends FormRequest
 {
     private const COLOR = 'regex:/^#[0-9a-fA-F]{6}$/';
 
-    /** @return array<string, array<int, In|Exists|Unique|string>> */
+    /** @return array<string, array<int, Enum|In|Exists|Unique|string>> */
     public function rules(): array
     {
         $product = $this->route('product');
@@ -31,12 +33,14 @@ class ProductRequest extends FormRequest
             'artwork' => ['required', Rule::in(Product::ARTWORKS)],
             'color' => ['required', 'string', self::COLOR],
             'is_active' => ['required', 'boolean'],
+            'routine_step' => ['nullable', Rule::enum(RoutineStep::class)],
             'variants' => ['required', 'array', 'list', 'min:1', 'max:30'],
             'variants.*' => ['array'],
             // An option id must belong to the product that is being edited.
             'variants.*.id' => ['nullable', 'integer', 'distinct', Rule::exists('product_variants', 'id')->where('product_id', $productId)],
             'variants.*.name' => ['required', 'string', 'max:255'],
             'variants.*.price' => ['required', 'decimal:0,2', 'min:0.01', 'max:100000'],
+            'variants.*.original_price' => ['nullable', 'decimal:0,2', 'max:100000', 'gt:variants.*.price'],
             'variants.*.stock' => ['required', 'integer', 'min:0', 'max:1000000'],
             'variants.*.seen_stock' => ['nullable', 'integer', 'min:0', 'max:1000000'],
             'variants.*.color' => ['nullable', 'string', self::COLOR],
@@ -63,6 +67,7 @@ class ProductRequest extends FormRequest
             'variants.*.name' => 'name',
             'variants.*.sku' => 'SKU',
             'variants.*.price' => 'price',
+            'variants.*.original_price' => 'price before discount',
             'variants.*.stock' => 'stock',
             'variants.*.color' => 'color',
         ];
@@ -78,6 +83,7 @@ class ProductRequest extends FormRequest
             'artwork' => $this->string('artwork')->toString(),
             'color' => $this->string('color')->toString(),
             'is_active' => $this->boolean('is_active'),
+            'routine_step' => $this->filled('routine_step') ? $this->integer('routine_step') : null,
         ];
     }
 
@@ -90,6 +96,7 @@ class ProductRequest extends FormRequest
             'sku' => (string) $row['sku'],
             // Dollars from the form become whole cents.
             'price' => (int) round((float) $row['price'] * 100),
+            'original_price' => isset($row['original_price']) ? (int) round((float) $row['original_price'] * 100) : null,
             'stock' => (int) $row['stock'],
             'seen_stock' => (int) ($row['seen_stock'] ?? $row['stock']),
             'color' => $row['color'] ?? null,

@@ -41,7 +41,7 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
 
-        // Customers log in with Telegram or Google. Email and password are for admins only.
+        // Customers log in with Telegram, Google or their phone. Email and password are for admins only.
         Fortify::authenticateUsing(function (Request $request): ?User {
             $user = User::query()->where('email', $request->input('email'))->where('is_admin', true)->first();
 

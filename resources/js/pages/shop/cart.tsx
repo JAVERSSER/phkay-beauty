@@ -1,52 +1,60 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { Minus, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { CheckoutSteps } from '@/components/shop/checkout-steps';
 import { ProductArt } from '@/components/shop/product-art';
 import { Button } from '@/components/ui/button';
 import { formatPrice } from '@/lib/money';
-import { destroy, update } from '@/routes/cart';
 import { create as checkout } from '@/routes/checkout';
 import { index, show } from '@/routes/products';
 import type { CartLine } from '@/types';
+import { useCart } from '@/hooks/use-cart';
 import { useTranslation } from '@/hooks/use-translation';
 
 type Props = {
     lines: CartLine[];
-    /** In cents, like the delivery fee. */
-    subtotal: number;
-    deliveryFee: number;
+    /** In cents. */
+    delivery: {
+        free_from: number;
+        free_products: number;
+        fee_phnom_penh: number;
+        fee_province: number;
+    };
 };
 
-export default function Cart({ lines, subtotal, deliveryFee }: Props) {
+export default function Cart({ lines: savedLines, delivery: rules }: Props) {
     const { t } = useTranslation();
     const { errors } = usePage().props;
-    const [busy, setBusy] = useState(false);
+    const { quantities, setQuantity } = useCart();
+
+    // Recalculated here, so the prices change together with the quantity.
+    const lines = savedLines
+        .map((line) => ({
+            ...line,
+            quantity: quantities[line.variant_id] ?? line.quantity,
+        }))
+        .filter(({ quantity }) => quantity > 0);
+    const subtotal = lines.reduce(
+        (sum, { price, quantity }) => sum + price * quantity,
+        0,
+    );
+    // The same rule as DeliveryFee::isFree() on the server.
+    const delivery = {
+        ...rules,
+        free:
+            subtotal >= rules.free_from ||
+            new Set(lines.map(({ slug }) => slug)).size >= rules.free_products,
+    };
     const hasProblem = lines.some(({ quantity, stock }) => quantity > stock);
 
-    const options = {
-        preserveScroll: true,
-        onStart: () => setBusy(true),
-        onFinish: () => setBusy(false),
-    };
-
-    const remove = (line: CartLine) =>
-        router.delete(destroy(line.variant_id), options);
+    const remove = (line: CartLine) => setQuantity(line.variant_id, 0);
 
     // Jump straight to what is left if stock dropped.
     const oneLess = ({ quantity, stock }: CartLine) =>
         Math.min(quantity - 1, stock);
 
-    const takeOne = (line: CartLine) => {
-        const quantity = oneLess(line);
-
-        if (quantity < 1) {
-            remove(line);
-        } else {
-            router.patch(update(line.variant_id), { quantity }, options);
-        }
-    };
+    const takeOne = (line: CartLine) =>
+        setQuantity(line.variant_id, oneLess(line));
 
     return (
         <div className="mx-auto max-w-3xl px-4 pt-10 sm:px-6">
@@ -62,11 +70,7 @@ export default function Cart({ lines, subtotal, deliveryFee }: Props) {
             <h1 className="font-display text-4xl font-bold">
                 {t('Your cart')}
             </h1>
-            <InputError
-                role="alert"
-                className="mt-4"
-                message={errors.cart ?? errors.quantity}
-            />
+            <InputError role="alert" className="mt-4" message={errors.cart} />
 
             {lines.length === 0 ? (
                 <div className="py-16 text-center">
@@ -125,7 +129,6 @@ export default function Cart({ lines, subtotal, deliveryFee }: Props) {
                                                               line.product_name,
                                                       })
                                             }
-                                            disabled={busy}
                                             onClick={() => takeOne(line)}
                                         >
                                             {oneLess(line) < 1 ? (
@@ -144,17 +147,12 @@ export default function Cart({ lines, subtotal, deliveryFee }: Props) {
                                                 product: line.product_name,
                                             })}
                                             disabled={
-                                                busy ||
                                                 line.quantity >= line.stock
                                             }
                                             onClick={() =>
-                                                router.patch(
-                                                    update(line.variant_id),
-                                                    {
-                                                        quantity:
-                                                            line.quantity + 1,
-                                                    },
-                                                    options,
+                                                setQuantity(
+                                                    line.variant_id,
+                                                    line.quantity + 1,
                                                 )
                                             }
                                         >
@@ -166,7 +164,6 @@ export default function Cart({ lines, subtotal, deliveryFee }: Props) {
                                             aria-label={t('Remove :product', {
                                                 product: line.product_name,
                                             })}
-                                            disabled={busy}
                                             onClick={() => remove(line)}
                                         >
                                             {t('Remove')}
@@ -202,15 +199,46 @@ export default function Cart({ lines, subtotal, deliveryFee }: Props) {
                             <dt className="text-muted-foreground">
                                 {t('Delivery fee')}
                             </dt>
-                            <dd>{formatPrice(deliveryFee)}</dd>
+                            <dd>
+                                {delivery.free
+                                    ? formatPrice(0)
+                                    : t(
+                                          ':phnom_penh in Phnom Penh, :province in other provinces',
+                                          {
+                                              phnom_penh: formatPrice(
+                                                  delivery.fee_phnom_penh,
+                                              ),
+                                              province: formatPrice(
+                                                  delivery.fee_province,
+                                              ),
+                                          },
+                                      )}
+                            </dd>
                         </div>
                     </dl>
+                    <p
+                        role="status"
+                        className="mt-4 rounded-xl bg-accent px-4 py-3 text-sm"
+                    >
+                        {delivery.free
+                            ? t('You get free delivery anywhere in Cambodia.')
+                            : t(
+                                  'Free delivery from :amount, or with :count different products. Add :missing more to get it.',
+                                  {
+                                      amount: formatPrice(delivery.free_from),
+                                      count: delivery.free_products,
+                                      missing: formatPrice(
+                                          delivery.free_from - subtotal,
+                                      ),
+                                  },
+                              )}
+                    </p>
                     {/* Stays in view while scrolling, above the bottom menu on phones. */}
                     <div className="sticky bottom-[calc(4.25rem+1px)] z-30 -mx-4 mt-4 flex items-center justify-between gap-4 border-t bg-background px-4 py-3 sm:static sm:mx-0 sm:px-0 sm:py-4">
                         <p className="text-lg">
-                            {t('Total')}{' '}
+                            {delivery.free ? t('Total') : t('Subtotal')}{' '}
                             <strong className="ml-2 text-2xl">
-                                {formatPrice(subtotal + deliveryFee)}
+                                {formatPrice(subtotal)}
                             </strong>
                         </p>
                         {hasProblem ? (

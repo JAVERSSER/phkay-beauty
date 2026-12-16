@@ -5,8 +5,12 @@ export type User = {
     phone: string | null;
     address: string | null;
     city: string | null;
+    gender: 'Female' | 'Male' | 'Other' | null;
+    birthday: string | null;
+    nationality: string | null;
+    telegram_username: string | null;
     is_admin: boolean;
-    avatar?: string;
+    avatar?: string | null;
     email_verified_at: string | null;
     two_factor_enabled?: boolean;
     created_at: string;

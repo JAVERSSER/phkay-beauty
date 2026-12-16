@@ -6,6 +6,7 @@ import { useTranslation } from '@/hooks/use-translation';
 const labels: Record<OrderStatus, TranslationKey> = {
     pending: 'Pending',
     confirmed: 'Confirmed',
+    packing: 'Packing',
     shipped: 'Shipped',
     delivered: 'Delivered',
     cancelled: 'Cancelled',
@@ -14,6 +15,7 @@ const labels: Record<OrderStatus, TranslationKey> = {
 const colors: Record<OrderStatus, string> = {
     pending: 'bg-amber-100 text-amber-900',
     confirmed: 'bg-sky-100 text-sky-900',
+    packing: 'bg-orange-100 text-orange-900',
     shipped: 'bg-violet-100 text-violet-900',
     delivered: 'bg-emerald-100 text-emerald-900',
     cancelled: 'bg-zinc-200 text-zinc-800',

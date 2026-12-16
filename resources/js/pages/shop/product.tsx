@@ -1,22 +1,41 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
+import type { FormEvent } from 'react';
+import { toast } from 'sonner';
 import { ProductArt } from '@/components/shop/product-art';
 import { ProductGrid } from '@/components/shop/product-card';
+import { ProductReviews } from '@/components/shop/product-reviews';
+import {
+    DiscountBadge,
+    SalePrice,
+    discountPercent,
+} from '@/components/shop/sale-price';
+import { Stars } from '@/components/shop/stars';
 import { QuantityInput } from '@/components/shop/quantity-input';
-import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { formatPrice } from '@/lib/money';
+import { routineNames } from '@/lib/routine';
 import { cn } from '@/lib/utils';
-import { store } from '@/routes/cart';
+import { routine } from '@/routes';
 import { index } from '@/routes/products';
 import type { Translate } from '@/hooks/use-translation';
-import type { ProductCardData, ProductDetail } from '@/types';
+import type {
+    OwnReview,
+    ProductCardData,
+    ProductDetail,
+    Review,
+} from '@/types';
+import { useCart } from '@/hooks/use-cart';
 import { useTranslation } from '@/hooks/use-translation';
 
 type Props = {
     product: ProductDetail;
     related: ProductCardData[];
+    rating: number;
+    reviewsCount: number;
+    reviews: Review[];
+    canReview: boolean;
+    ownReview: OwnReview | null;
 };
 
 function stockText(stock: number, t: Translate): string {
@@ -34,13 +53,43 @@ export default function Product(props: Props) {
     return <ProductView key={props.product.id} {...props} />;
 }
 
-function ProductView({ product, related }: Props) {
+function ProductView({
+    product,
+    related,
+    rating,
+    reviewsCount,
+    reviews,
+    canReview,
+    ownReview,
+}: Props) {
     const { t } = useTranslation();
     const { category, variants } = product;
     const [selectedId, setSelectedId] = useState(
         () => (variants.find(({ stock }) => stock > 0) ?? variants[0])?.id,
     );
     const selected = variants.find(({ id }) => id === selectedId);
+    const { quantities, setQuantity } = useCart();
+
+    const addToCart = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+
+        if (!selected) {
+            return;
+        }
+
+        const added = Number(new FormData(event.currentTarget).get('quantity'));
+        const quantity = (quantities[selected.id] ?? 0) + added;
+
+        if (quantity > selected.stock) {
+            toast.error(
+                t('Only :count left in stock.', { count: selected.stock }),
+            );
+
+            return;
+        }
+
+        setQuantity(selected.id, quantity);
+    };
 
     return (
         <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6">
@@ -70,14 +119,28 @@ function ProductView({ product, related }: Props) {
                     <h1 className="font-display text-4xl font-bold text-balance">
                         {product.name}
                     </h1>
+                    {reviewsCount > 0 && (
+                        <a
+                            href="#reviews"
+                            className="mt-3 inline-flex items-center gap-2 text-sm hover:underline"
+                        >
+                            <Stars rating={rating} />
+                            {rating.toFixed(1)} ({reviewsCount})
+                        </a>
+                    )}
                     {selected ? (
                         <p
                             aria-live="polite"
                             className="mt-4 flex items-baseline gap-4"
                         >
                             <span className="text-2xl font-semibold">
-                                {formatPrice(selected.price)}
+                                <SalePrice variant={selected} />
                             </span>
+                            {discountPercent(selected) > 0 && (
+                                <DiscountBadge
+                                    percent={discountPercent(selected)}
+                                />
+                            )}
                             <span className="text-sm text-muted-foreground">
                                 {stockText(selected.stock, t)}
                             </span>
@@ -91,6 +154,19 @@ function ProductView({ product, related }: Props) {
                     <p className="mt-6 max-w-prose leading-relaxed">
                         {product.description}
                     </p>
+                    {product.routine_step && (
+                        <p className="mt-4 text-sm">
+                            <Link
+                                href={`${routine.url()}#step-${product.routine_step}`}
+                                className="font-medium underline underline-offset-4"
+                            >
+                                {t('Step :number', {
+                                    number: product.routine_step,
+                                })}
+                                : {t(routineNames[product.routine_step])}
+                            </Link>
+                        </p>
+                    )}
 
                     {variants.length > 0 && (
                         <fieldset className="mt-8">
@@ -133,51 +209,40 @@ function ProductView({ product, related }: Props) {
                     )}
 
                     {selected && selected.stock > 0 && (
-                        <Form
+                        <form
                             key={selected.id}
-                            {...store.form()}
-                            options={{ preserveScroll: true }}
-                            className="mt-8"
+                            onSubmit={addToCart}
+                            className="mt-8 flex flex-wrap items-end gap-3"
                         >
-                            {({ processing, errors }) => (
-                                <>
-                                    <input
-                                        type="hidden"
-                                        name="variant_id"
-                                        value={selected.id}
-                                    />
-                                    <div className="flex flex-wrap items-end gap-3">
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="quantity">
-                                                {t('Quantity')}
-                                            </Label>
-                                            <QuantityInput
-                                                id="quantity"
-                                                name="quantity"
-                                                max={selected.stock}
-                                            />
-                                        </div>
-                                        <Button
-                                            type="submit"
-                                            disabled={processing}
-                                            className="h-11 min-w-36 flex-1 rounded-full sm:max-w-60"
-                                        >
-                                            {t('Add to cart')}
-                                        </Button>
-                                    </div>
-                                    <InputError
-                                        role="alert"
-                                        className="mt-3"
-                                        message={
-                                            errors.quantity ?? errors.variant_id
-                                        }
-                                    />
-                                </>
-                            )}
-                        </Form>
+                            <div className="grid gap-2">
+                                <Label htmlFor="quantity">
+                                    {t('Quantity')}
+                                </Label>
+                                <QuantityInput
+                                    id="quantity"
+                                    name="quantity"
+                                    max={selected.stock}
+                                />
+                            </div>
+                            <Button
+                                type="submit"
+                                className="h-11 min-w-36 flex-1 rounded-full sm:max-w-60"
+                            >
+                                {t('Add to cart')}
+                            </Button>
+                        </form>
                     )}
                 </div>
             </div>
+
+            <ProductReviews
+                slug={product.slug}
+                rating={rating}
+                count={reviewsCount}
+                reviews={reviews}
+                canReview={canReview}
+                ownReview={ownReview}
+            />
 
             {related.length > 0 && (
                 <section className="mt-20">

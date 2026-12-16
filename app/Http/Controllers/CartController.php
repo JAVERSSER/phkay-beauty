@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Order;
 use App\Models\ProductVariant;
 use App\Services\Cart;
+use App\Services\DeliveryFee;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -21,7 +21,14 @@ class CartController extends Controller
         return Inertia::render('shop/cart', [
             'lines' => $lines,
             'subtotal' => Cart::total($lines),
-            'deliveryFee' => Order::DELIVERY_FEE,
+            // The fee depends on the province, which is chosen at checkout.
+            'delivery' => [
+                'free' => DeliveryFee::isFree(Cart::total($lines), DeliveryFee::products($lines)),
+                'free_from' => config()->integer('shop.delivery.free_from'),
+                'free_products' => config()->integer('shop.delivery.free_products'),
+                'fee_phnom_penh' => config()->integer('shop.delivery.fee_phnom_penh'),
+                'fee_province' => config()->integer('shop.delivery.fee_province'),
+            ],
         ]);
     }
 
@@ -33,12 +40,6 @@ class CartController extends Controller
         ]);
 
         $this->cart->add(ProductVariant::query()->findOrFail((int) $data['variant_id']), (int) $data['quantity']);
-
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'message' => __('Added to your cart.'),
-            'action' => ['label' => __('View cart'), 'url' => route('cart.index', absolute: false)],
-        ]);
 
         return back();
     }
