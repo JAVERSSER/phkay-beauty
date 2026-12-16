@@ -34,11 +34,14 @@ RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 COPY --from=build /app /app
 
 # Safe defaults. Variables set in Railway win over these.
+# TRUSTED_PROXIES=* because visitors only reach the container through Railway's
+# HTTPS proxy. Without it, links use http and browsers block the CSS and JavaScript.
 ENV APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \
     LOG_LEVEL=warning \
     DB_CONNECTION=mysql \
-    SESSION_SECURE_COOKIE=true
+    SESSION_SECURE_COOKIE=true \
+    TRUSTED_PROXIES=*
 
 CMD ["sh", "/app/docker/start.sh"]

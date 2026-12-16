@@ -42,6 +42,11 @@ test('only admins can use the admin pages', function () {
         ['post', route('admin.products.store')],
         ['get', route('admin.products.edit', $product)],
         ['put', route('admin.products.update', $product)],
+        ['get', route('admin.users.index')],
+        ['get', route('admin.users.create')],
+        ['post', route('admin.users.store')],
+        ['delete', route('admin.users.destroy', $order->user_id)],
+        ['patch', route('admin.users.block', $order->user_id)],
     ];
 
     foreach ($requests as [$method, $url]) {

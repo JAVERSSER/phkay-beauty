@@ -83,6 +83,8 @@ Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group
     Route::patch('orders/{order}/tracking', Admin\OrderTrackingController::class)->name('orders.tracking');
     Route::resource('reviews', Admin\ReviewController::class)->only(['index', 'destroy']);
     Route::resource('products', Admin\ProductController::class)->except(['show', 'destroy']);
+    Route::resource('users', Admin\UserController::class)->only(['index', 'create', 'store', 'destroy']);
+    Route::patch('users/{user}/block', Admin\UserBlockController::class)->name('users.block');
 });
 
 require __DIR__.'/settings.php';

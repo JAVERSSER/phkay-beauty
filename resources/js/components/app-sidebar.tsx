@@ -1,5 +1,12 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ClipboardList, Package, Receipt, Star, Store } from 'lucide-react';
+import {
+    ClipboardList,
+    Package,
+    Receipt,
+    Star,
+    Store,
+    Users,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -16,6 +23,7 @@ import { home } from '@/routes';
 import { index as adminOrders } from '@/routes/admin/orders';
 import { index as adminProducts } from '@/routes/admin/products';
 import { index as adminReviews } from '@/routes/admin/reviews';
+import { index as adminUsers } from '@/routes/admin/users';
 import { index as orders } from '@/routes/orders';
 import type { NavItem } from '@/types';
 
@@ -23,6 +31,7 @@ const adminNavItems: NavItem[] = [
     { title: 'Orders', href: adminOrders(), icon: ClipboardList },
     { title: 'Products', href: adminProducts(), icon: Package },
     { title: 'Reviews', href: adminReviews(), icon: Star },
+    { title: 'Users', href: adminUsers(), icon: Users },
 ];
 
 const shopNavItems: NavItem[] = [
