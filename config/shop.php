@@ -25,4 +25,8 @@ return [
     // page is the admin and not the shop.
     'admin_site' => (bool) env('SHOP_ADMIN_SITE', false),
 
+    // The same for the live shop: a second address, like admin.example.com, whose
+    // home page is the admin. Without https:// in front.
+    'admin_host' => env('SHOP_ADMIN_HOST'),
+
 ];

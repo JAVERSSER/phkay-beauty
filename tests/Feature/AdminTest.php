@@ -191,3 +191,11 @@ test('the home page of the separate admin site is the admin', function () {
     $this->get('/')->assertRedirect(route('admin.home'));
     $this->get('/admin')->assertRedirect(route('admin.login'));
 });
+
+test('the admin address of the live site opens the admin, and the shop address the shop', function () {
+    config(['shop.admin_host' => 'admin.shop.test']);
+
+    $this->get('https://admin.shop.test/')->assertRedirect('https://admin.shop.test/admin');
+    $this->get('https://admin.shop.test/admin')->assertRedirect('https://admin.shop.test/admin/login');
+    $this->get('https://shop.test/')->assertOk();
+});

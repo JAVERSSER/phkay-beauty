@@ -6,14 +6,15 @@ use App\Http\Resources\ProductCardResource;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class HomeController extends Controller
 {
-    public function __invoke(): Response|RedirectResponse
+    public function __invoke(Request $request): Response|RedirectResponse
     {
-        if (config('shop.admin_site')) {
+        if (config('shop.admin_site') || $request->getHost() === config('shop.admin_host')) {
             return to_route('admin.home');
         }
 
