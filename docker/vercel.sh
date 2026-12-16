@@ -18,4 +18,10 @@ cp -Rp storage/framework/views /tmp/storage/framework/
 # Only makes the shop faster, so it starts without it too.
 php artisan config:cache || rm -f "$APP_CONFIG_CACHE"
 
-exec frankenphp run --config /etc/frankenphp/Caddyfile
+server=frankenphp
+frankenphp version > /dev/null 2>&1 || server=frankenphp-plain
+
+# Shows in the Vercel logs how the container runs, in case the server cannot start.
+echo "Starting $server on $SERVER_NAME as user $(id -u)"
+
+exec "$server" run --config /etc/frankenphp/Caddyfile

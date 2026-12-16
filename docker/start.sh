@@ -3,6 +3,11 @@
 set -e
 cd /app
 
+# Everything below is for Railway. Other hosts, like Vercel, start without it.
+if [ -z "$RAILWAY_PROJECT_ID" ]; then
+    exec sh /app/docker/vercel.sh
+fi
+
 if [ -z "$APP_KEY" ]; then
     echo 'APP_KEY is not set. Make one with: php artisan key:generate --show' >&2
     exit 1

@@ -34,9 +34,10 @@ RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 COPY --from=build /app /app
 # These do not depend on variables, so they can be made now.
 RUN php artisan route:cache && php artisan view:cache
-# The server asks for a special permission to use port 80. We run as root and do not
-# need it, and hosts that forbid it would refuse to start the server.
-RUN setcap -r /usr/local/bin/frankenphp
+# Without root, the server needs a special permission to use port 80. Hosts that forbid
+# the permission refuse to start it, so docker/vercel.sh can also use a copy without it.
+RUN cp /usr/local/bin/frankenphp /usr/local/bin/frankenphp-plain \
+    && setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp
 
 # Safe defaults. Variables set in Railway win over these.
 # TRUSTED_PROXIES=* because visitors only reach the container through the HTTPS
