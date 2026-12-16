@@ -31,7 +31,6 @@ async function mayReadClipboard(): Promise<boolean> {
 
 export default function PhoneCode({ phone }: { phone: string }) {
     const [code, setCode] = useState('');
-    const [pasteFailed, setPasteFailed] = useState(false);
     const form = useRef<FormComponentRef>(null);
     const lastTried = useRef('');
 
@@ -55,18 +54,6 @@ export default function PhoneCode({ phone }: { phone: string }) {
 
         return () => window.removeEventListener('focus', readCopiedCode);
     }, []);
-
-    async function pasteCode() {
-        // The first time, the browser asks the customer if this is allowed.
-        const text = await navigator.clipboard?.readText().catch(() => '');
-        const copied = text?.match(/(?:^|\D)(\d{6})(?!\d)/)?.[1];
-
-        setPasteFailed(copied === undefined);
-
-        if (copied !== undefined) {
-            setCode(copied);
-        }
-    }
 
     function signIn(complete: string) {
         lastTried.current = complete;
@@ -121,23 +108,6 @@ export default function PhoneCode({ phone }: { phone: string }) {
                                 </InputOTPGroup>
                             </InputOTP>
                             <InputError role="alert" message={errors.code} />
-                            <Button
-                                type="button"
-                                variant="outline"
-                                disabled={processing}
-                                onClick={pasteCode}
-                            >
-                                Paste code
-                            </Button>
-                            {pasteFailed && (
-                                <p
-                                    role="status"
-                                    className="text-sm text-muted-foreground"
-                                >
-                                    No code found. Copy it in Telegram, or type
-                                    it here.
-                                </p>
-                            )}
                         </div>
 
                         <Button className="w-full" disabled={processing}>
