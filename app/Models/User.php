@@ -27,6 +27,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $email
  * @property string|null $phone
  * @property string|null $telegram_id
+ * @property string|null $telegram_user_id
  * @property string|null $google_id
  * @property string|null $avatar
  * @property string|null $telegram_username
@@ -49,7 +50,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $updated_at
  */
 #[Fillable(['name', 'email', 'phone', 'address', 'city', 'password', 'locale', 'gender', 'birthday', 'nationality', 'telegram_username'])]
-#[Hidden(['cart', 'password', 'telegram_id', 'google_id', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Hidden(['cart', 'password', 'telegram_id', 'telegram_user_id', 'google_id', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */

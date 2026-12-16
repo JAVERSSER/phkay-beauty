@@ -110,6 +110,8 @@ class TelegramProvider extends AbstractProvider
             'email' => null,
             'avatar' => $user['picture'] ?? null,
             'phone' => $this->phone($user),
+            // What bots call this person. It is not the same as sub.
+            'telegram_user_id' => isset($user['id']) ? (string) $user['id'] : null,
         ]);
     }
 }

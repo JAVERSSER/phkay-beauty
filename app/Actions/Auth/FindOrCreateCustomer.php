@@ -26,23 +26,24 @@ class FindOrCreateCustomer
 
     private function findOrCreate(LoginProvider $provider, ProviderUser $login): User
     {
-        $column = $provider->column();
-        $id = (string) $login->getId();
-
+        $ids = $this->ids($provider, $login);
         $phone = $login instanceof AbstractUser ? ($login->attributes['phone'] ?? null) : null;
 
-        if ($user = User::query()->where($column, $id)->first()) {
-            $this->savePhone($user, $phone);
+        foreach ($ids as $column => $id) {
+            if ($user = User::query()->where($column, $id)->first()) {
+                $this->saveIds($user, $ids);
+                $this->savePhone($user, $phone);
 
-            return $user;
+                return $user;
+            }
         }
 
         // The same phone already logged in with a code, so both sides proved it.
         $samePhone = $phone === null ? null : User::query()->where('phone', $phone)->where('is_admin', false)->first();
 
-        if ($samePhone !== null && $samePhone->getAttribute($column) === null) {
+        if ($samePhone !== null && $this->hasNone($samePhone, $ids)) {
             $samePhone->forceFill([
-                $column => $id,
+                ...$ids,
                 // The number only stood in for a name.
                 'name' => $samePhone->name === $phone ? $this->name($login) : $samePhone->name,
             ])->save();
@@ -55,8 +56,8 @@ class FindOrCreateCustomer
 
         // Only join accounts when both sides proved the email. Otherwise somebody could
         // type another person's email in their profile and wait for them to log in.
-        if ($owner?->email_verified_at !== null && $owner->getAttribute($column) === null) {
-            $owner->forceFill([$column => $id])->save();
+        if ($owner?->email_verified_at !== null && $this->hasNone($owner, $ids)) {
+            $owner->forceFill($ids)->save();
             $this->savePhone($owner, $phone);
 
             return $owner;
@@ -64,7 +65,7 @@ class FindOrCreateCustomer
 
         $user = new User;
         $user->forceFill([
-            $column => $id,
+            ...$ids,
             'name' => $this->name($login),
             'email' => $owner === null ? $email : null,
             'email_verified_at' => $owner === null && $email !== null ? now() : null,
@@ -72,6 +73,42 @@ class FindOrCreateCustomer
         $this->savePhone($user, $phone);
 
         return $user;
+    }
+
+    /**
+     * Telegram has two ids for one person: one for web logins and one for bots. A web login
+     * tells us both, our bot only the second.
+     *
+     * @return array<string, string>
+     */
+    private function ids(LoginProvider $provider, ProviderUser $login): array
+    {
+        return array_filter([
+            $provider->column() => (string) $login->getId(),
+            'telegram_user_id' => $provider === LoginProvider::Telegram && $login instanceof AbstractUser
+                ? (string) ($login->attributes['telegram_user_id'] ?? '')
+                : '',
+        ], filled(...));
+    }
+
+    /** @param  array<string, string>  $ids */
+    private function hasNone(User $user, array $ids): bool
+    {
+        return array_all($ids, fn (string $id, string $column): bool => $user->getAttribute($column) === null);
+    }
+
+    /**
+     * Add the id we did not know yet, so both ways to log in open this account.
+     *
+     * @param  array<string, string>  $ids
+     */
+    private function saveIds(User $user, array $ids): void
+    {
+        foreach ($ids as $column => $id) {
+            if ($user->getAttribute($column) === null && User::query()->where($column, $id)->doesntExist()) {
+                $user->forceFill([$column => $id])->save();
+            }
+        }
     }
 
     /** Never for admins, because a saved phone can log in with a code. */

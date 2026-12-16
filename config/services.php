@@ -55,6 +55,15 @@ return [
         'redirect' => '/auth/telegram/callback',
     ],
 
+    // The bot that sends login codes to people on a phone. Connect it with: php artisan telegram:connect
+    'telegram_bot' => [
+        'username' => env('TELEGRAM_BOT_USERNAME'),
+        // Proves that a message really comes from Telegram.
+        'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
+        // Only for that command. The live site does not need it.
+        'token' => env('TELEGRAM_BOT_TOKEN'),
+    ],
+
     // Not used now: App\Services\Sms\PlasGate can send login codes by SMS. The keys and the sender name come from https://cloud.plasgate.com
     'plasgate' => [
         'url' => env('PLASGATE_URL', 'https://cloudapi.plasgate.com'),

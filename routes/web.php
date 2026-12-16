@@ -13,6 +13,8 @@ use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RoutineController;
 use App\Http\Controllers\SettlePaymentsController;
 use App\Http\Controllers\SocialLoginController;
+use App\Http\Controllers\TelegramBotLoginController;
+use App\Http\Controllers\TelegramWebhookController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -44,6 +46,15 @@ Route::middleware('guest')->prefix('login/phone')->name('phone-login.')->group(f
     Route::get('code', [PhoneLoginController::class, 'code'])->name('code');
     Route::post('code', [PhoneLoginController::class, 'verify'])->middleware('throttle:20,1')->name('verify');
 });
+
+// Phones log in with Telegram here, starting at social-login.redirect.
+Route::middleware('guest')->prefix('login/telegram')->name('telegram-login.')->group(function () {
+    Route::get('/', [TelegramBotLoginController::class, 'code'])->name('code');
+    Route::post('/', [TelegramBotLoginController::class, 'verify'])->middleware('throttle:20,1')->name('verify');
+});
+
+// Called by Telegram's server, which has no session or CSRF token.
+Route::post('telegram/webhook', TelegramWebhookController::class)->withoutMiddleware('web')->name('telegram.webhook');
 
 Route::middleware('auth')->group(function () {
     Route::post('checkout/location', CheckoutLocationController::class)->middleware('throttle:10,1')->name('checkout.location');
