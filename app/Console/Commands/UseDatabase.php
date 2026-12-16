@@ -44,7 +44,7 @@ class UseDatabase extends Command
         } catch (Throwable $exception) {
             $this->components->error("Could not use {$database}: {$exception->getMessage()}");
             $this->components->info($database === 'mysql'
-                ? 'Is MySQL started? In MAMP press Start, and compare the port with LOCAL_MYSQL_PORT in .env.'
+                ? 'Is MySQL started? Start WampServer and wait until its icon is green, and compare the port with LOCAL_MYSQL_PORT in .env.'
                 : 'Check the internet connection and the DB_ settings in .env.');
 
             return self::FAILURE;
