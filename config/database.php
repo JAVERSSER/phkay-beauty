@@ -65,6 +65,23 @@ return [
             ], fn ($value) => $value !== null) : [],
         ],
 
+        // MySQL on your own computer, next to Supabase. The defaults are those of MAMP.
+        // Switch with: php artisan db:use mysql
+        'mysql_local' => [
+            'driver' => 'mysql',
+            'host' => env('LOCAL_MYSQL_HOST', '127.0.0.1'),
+            'port' => env('LOCAL_MYSQL_PORT', '8889'),
+            'database' => env('LOCAL_MYSQL_DATABASE', 'phkay_beauty'),
+            'username' => env('LOCAL_MYSQL_USERNAME', 'root'),
+            'password' => env('LOCAL_MYSQL_PASSWORD', 'root'),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
+        ],
+
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),
