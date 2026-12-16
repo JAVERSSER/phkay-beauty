@@ -1,24 +1,34 @@
 import { createInertiaApp } from '@inertiajs/react';
+import { ButtonTooltip } from '@/components/button-tooltip';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
+import { initializeLanguage } from '@/lib/language';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import ShopLayout from '@/layouts/shop-layout';
+import type { Auth } from '@/types';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
-    layout: (name) => {
+    layout: (name, page) => {
         switch (true) {
             case name.startsWith('shop/'):
                 return ShopLayout;
+            case name === 'auth/social-login':
+                return null; // Has its own full page design.
             case name.startsWith('auth/'):
                 return AuthLayout;
             case name.startsWith('settings/'):
-                return [AppLayout, SettingsLayout];
+                return [
+                    (page.props.auth as Auth).user.is_admin
+                        ? AppLayout
+                        : ShopLayout,
+                    SettingsLayout,
+                ];
             default:
                 return AppLayout;
         }
@@ -28,6 +38,7 @@ void createInertiaApp({
         return (
             <TooltipProvider delayDuration={0}>
                 {app}
+                <ButtonTooltip />
                 <Toaster />
             </TooltipProvider>
         );
@@ -39,3 +50,6 @@ void createInertiaApp({
 
 // This will set light / dark mode on load...
 initializeTheme();
+
+// This keeps <html lang> in step with the chosen language...
+initializeLanguage();

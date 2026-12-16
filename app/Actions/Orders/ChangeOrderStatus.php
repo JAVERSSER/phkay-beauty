@@ -27,6 +27,10 @@ class ChangeOrderStatus
                 ]);
             }
 
+            if ($status !== OrderStatus::Cancelled && $current->awaitsPayment()) {
+                throw ValidationException::withMessages(['status' => 'The customer has not paid this order yet.']);
+            }
+
             $current->update(['status' => $status]);
 
             if ($status === OrderStatus::Cancelled) {

@@ -2,11 +2,13 @@ import { Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useTranslation } from '@/hooks/use-translation';
 
 type Props = { id: string; name: string; max: number };
 
 /** A number field with - and + buttons, for use inside a form. */
 export function QuantityInput({ id, name, max }: Props) {
+    const { t } = useTranslation();
     // Kept as text so the field can be empty while someone is typing.
     const [value, setValue] = useState('1');
     const quantity = Number(value);
@@ -21,7 +23,7 @@ export function QuantityInput({ id, name, max }: Props) {
                 variant="outline"
                 size="icon"
                 className="size-11 rounded-full"
-                aria-label="One less"
+                aria-label={t('One less')}
                 disabled={quantity <= 1}
                 onClick={() => change(-1)}
             >
@@ -43,7 +45,7 @@ export function QuantityInput({ id, name, max }: Props) {
                 variant="outline"
                 size="icon"
                 className="size-11 rounded-full"
-                aria-label="One more"
+                aria-label={t('One more')}
                 disabled={quantity >= max}
                 onClick={() => change(1)}
             >

@@ -1,26 +1,31 @@
 import { Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import type { Paginated } from '@/types';
+import { useTranslation } from '@/hooks/use-translation';
 
 export function Pagination({
     page,
 }: {
     page: Omit<Paginated<unknown>, 'data'>;
 }) {
+    const { t } = useTranslation();
     if (page.last_page <= 1) {
         return null;
     }
 
     return (
         <nav
-            aria-label="Pages"
+            aria-label={t('Pages')}
             className="mt-10 flex items-center justify-center gap-4 text-sm"
         >
-            <PageLink url={page.prev_url}>Previous</PageLink>
+            <PageLink url={page.prev_url}>{t('Previous')}</PageLink>
             <span>
-                Page {page.current_page} of {page.last_page}
+                {t('Page :current of :last', {
+                    current: page.current_page,
+                    last: page.last_page,
+                })}
             </span>
-            <PageLink url={page.next_url}>Next</PageLink>
+            <PageLink url={page.next_url}>{t('Next')}</PageLink>
         </nav>
     );
 }

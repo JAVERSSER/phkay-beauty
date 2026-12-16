@@ -12,6 +12,13 @@ function Toaster({ ...props }: ToasterProps) {
             theme={appearance}
             className="toaster group"
             position="bottom-right"
+            // Keep messages above the quick checkout bar, and the bottom menu on phones.
+            offset={{
+                bottom: 'calc(1.5rem + var(--quick-checkout-height, 0px))',
+            }}
+            mobileOffset={{
+                bottom: 'calc(5.5rem + var(--quick-checkout-height, 0px))',
+            }}
             style={
                 {
                     '--normal-bg': 'var(--popover)',

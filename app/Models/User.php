@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Locale;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -17,10 +18,17 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 /**
  * @property int $id
  * @property string $name
- * @property string $email
+ * @property string|null $email
+ * @property string|null $phone
+ * @property string|null $telegram_id
+ * @property string|null $google_id
+ * @property string|null $address
+ * @property string|null $city
+ * @property array<int, int>|null $cart
  * @property Carbon|null $email_verified_at
- * @property string $password
+ * @property string|null $password
  * @property bool $is_admin
+ * @property Locale $locale
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -28,15 +36,15 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Fillable(['name', 'email', 'phone', 'address', 'city', 'password', 'locale'])]
+#[Hidden(['cart', 'password', 'telegram_id', 'google_id', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /** @var array<string, mixed> */
-    protected $attributes = ['is_admin' => false];
+    protected $attributes = ['is_admin' => false, 'locale' => 'en'];
 
     /**
      * Get the attributes that should be cast.
@@ -49,7 +57,15 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'cart' => 'array',
+            'locale' => Locale::class,
             'two_factor_confirmed_at' => 'datetime',
         ];
+    }
+
+    /** Customers who log in with Telegram have no email, so there is nothing to verify. */
+    public function hasVerifiedEmail(): bool
+    {
+        return $this->email === null || parent::hasVerifiedEmail();
     }
 }

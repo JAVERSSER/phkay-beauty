@@ -14,6 +14,42 @@ return [
     |
     */
 
+    // Turns a customer's coordinates into an address at checkout.
+    // The public OpenStreetMap server allows about one request per second
+    // and asks every app to identify itself in the user agent.
+    'geocoder' => [
+        'url' => env('GEOCODER_URL', 'https://nominatim.openstreetmap.org/reverse'),
+        'user_agent' => env('GEOCODER_USER_AGENT', 'laravel-shop-checkout/1.0'),
+    ],
+
+    // ABA PayWay, for KHQR payments. The sandbox sends you the id and key:
+    // https://sandbox.payway.com.kh/register-sandbox/
+    'payway' => [
+        'url' => env('PAYWAY_URL', 'https://checkout-sandbox.payway.com.kh'),
+        'merchant_id' => env('PAYWAY_MERCHANT_ID'),
+        'api_key' => env('PAYWAY_API_KEY'),
+        // Public https address of /payway/callback, if PayWay may call us.
+        'callback_url' => env('PAYWAY_CALLBACK_URL'),
+        // Pretend to be ABA, to try the scan without an account. Never in production.
+        'simulate' => (bool) env('PAYWAY_SIMULATE', false),
+    ],
+
+    // Customer login. Make the keys at https://console.cloud.google.com/apis/credentials
+    // and allow the redirect address: your site followed by /auth/google/callback
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => '/auth/google/callback',
+    ],
+
+    // Customer login. In Telegram open @BotFather, choose your bot, then Login Widget,
+    // and allow your site and your site followed by /auth/telegram/callback
+    'telegram' => [
+        'client_id' => env('TELEGRAM_CLIENT_ID'),
+        'client_secret' => env('TELEGRAM_CLIENT_SECRET'),
+        'redirect' => '/auth/telegram/callback',
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

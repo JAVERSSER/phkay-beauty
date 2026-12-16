@@ -160,8 +160,12 @@ return [
     |
     */
 
+    // Only admins have a password to reset.
+    'redirects' => [
+        'password-reset' => '/admin/login',
+    ],
+
     'features' => [
-        Features::registration(),
         Features::resetPasswords(),
         Features::emailVerification(),
         Features::twoFactorAuthentication([

@@ -8,7 +8,13 @@ import { formatDate } from '@/lib/date';
 import { index, update } from '@/routes/admin/orders';
 import type { Order, OrderStatus } from '@/types';
 
-type Props = { order: Order; email: string | null; next: OrderStatus[] };
+type Props = {
+    order: Order & { contact_telegram: boolean };
+    email: string | null;
+    accountDeleted: boolean;
+    next: OrderStatus[];
+    payment: { tran_id: string; paid_at: string | null } | null;
+};
 
 const actions: Record<OrderStatus, string> = {
     pending: 'Mark as pending',
@@ -18,7 +24,13 @@ const actions: Record<OrderStatus, string> = {
     cancelled: 'Cancel order',
 };
 
-export default function AdminOrder({ order, email, next }: Props) {
+export default function AdminOrder({
+    order,
+    email,
+    accountDeleted,
+    next,
+    payment,
+}: Props) {
     const { errors } = usePage().props;
     const [busy, setBusy] = useState(false);
 
@@ -26,7 +38,7 @@ export default function AdminOrder({ order, email, next }: Props) {
         if (
             status === 'cancelled' &&
             !window.confirm(
-                `Cancel order #${order.id}? Its items go back in stock. This cannot be undone.`,
+                `Cancel order #${order.id}? Its items go back in stock. This cannot be undone.${payment?.paid_at ? ' The customer has paid: you must refund them in PayWay yourself.' : ''}`,
             )
         ) {
             return;
@@ -55,6 +67,19 @@ export default function AdminOrder({ order, email, next }: Props) {
             <p className="mt-1 text-sm text-muted-foreground">
                 {formatDate(order.created_at)}
             </p>
+            <p className="mt-1 text-sm">
+                {!payment && 'Cash on delivery'}
+                {payment &&
+                    (payment.paid_at
+                        ? `Paid with ABA, ${formatDate(payment.paid_at)}`
+                        : 'ABA payment, not paid')}
+                {payment && ` (transaction ${payment.tran_id})`}
+            </p>
+            {payment?.paid_at && order.status === 'cancelled' && (
+                <p className="mt-1 text-sm font-medium text-destructive">
+                    This order was paid. Refund the customer in PayWay.
+                </p>
+            )}
 
             {next.length > 0 && (
                 <div className="mt-6 flex flex-wrap gap-3">
@@ -79,7 +104,11 @@ export default function AdminOrder({ order, email, next }: Props) {
                     <h2 className="mb-3 font-display text-lg font-bold">
                         Items
                     </h2>
-                    <OrderSummary lines={order.items} total={order.total} />
+                    <OrderSummary
+                        lines={order.items}
+                        total={order.total}
+                        deliveryFee={order.delivery_fee}
+                    />
                 </section>
                 <section>
                     <h2 className="mb-3 font-display text-lg font-bold">
@@ -93,8 +122,9 @@ export default function AdminOrder({ order, email, next }: Props) {
                         {order.city}
                         <br />
                         {order.phone}
+                        {order.contact_telegram && ' (contact on Telegram)'}
                         <br />
-                        {email ?? 'Account deleted'}
+                        {accountDeleted ? 'Account deleted' : email}
                     </address>
                     {order.note && (
                         <p className="mt-3 text-muted-foreground">

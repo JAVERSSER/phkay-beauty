@@ -2,6 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
+import { CheckoutSteps } from '@/components/shop/checkout-steps';
 import { ProductArt } from '@/components/shop/product-art';
 import { Button } from '@/components/ui/button';
 import { formatPrice } from '@/lib/money';
@@ -9,10 +10,17 @@ import { destroy, update } from '@/routes/cart';
 import { create as checkout } from '@/routes/checkout';
 import { index, show } from '@/routes/products';
 import type { CartLine } from '@/types';
+import { useTranslation } from '@/hooks/use-translation';
 
-type Props = { lines: CartLine[]; total: number };
+type Props = {
+    lines: CartLine[];
+    /** In cents, like the delivery fee. */
+    subtotal: number;
+    deliveryFee: number;
+};
 
-export default function Cart({ lines, total }: Props) {
+export default function Cart({ lines, subtotal, deliveryFee }: Props) {
+    const { t } = useTranslation();
     const { errors } = usePage().props;
     const [busy, setBusy] = useState(false);
     const hasProblem = lines.some(({ quantity, stock }) => quantity > stock);
@@ -42,8 +50,18 @@ export default function Cart({ lines, total }: Props) {
 
     return (
         <div className="mx-auto max-w-3xl px-4 pt-10 sm:px-6">
-            <Head title="Cart" />
-            <h1 className="font-display text-4xl font-bold">Your cart</h1>
+            <Head title={t('Cart')} />
+            {lines.length > 0 && (
+                <div className="mb-10">
+                    <CheckoutSteps
+                        current={1}
+                        links={hasProblem ? {} : { Purchase: checkout() }}
+                    />
+                </div>
+            )}
+            <h1 className="font-display text-4xl font-bold">
+                {t('Your cart')}
+            </h1>
             <InputError
                 role="alert"
                 className="mt-4"
@@ -52,9 +70,11 @@ export default function Cart({ lines, total }: Props) {
 
             {lines.length === 0 ? (
                 <div className="py-16 text-center">
-                    <p className="text-lg font-medium">Your cart is empty.</p>
+                    <p className="text-lg font-medium">
+                        {t('Your cart is empty.')}
+                    </p>
                     <Button asChild className="mt-4 rounded-full">
-                        <Link href={index()}>Browse products</Link>
+                        <Link href={index()}>{t('Browse products')}</Link>
                     </Button>
                 </div>
             ) : (
@@ -86,7 +106,9 @@ export default function Cart({ lines, total }: Props) {
                                     </div>
                                     <p className="text-sm text-muted-foreground">
                                         {line.variant_name},{' '}
-                                        {formatPrice(line.price)} each
+                                        {t(':price each', {
+                                            price: formatPrice(line.price),
+                                        })}
                                     </p>
                                     <div className="mt-3 flex items-center gap-2">
                                         <Button
@@ -94,8 +116,14 @@ export default function Cart({ lines, total }: Props) {
                                             size="icon"
                                             aria-label={
                                                 oneLess(line) < 1
-                                                    ? `Remove ${line.product_name}`
-                                                    : `One less ${line.product_name}`
+                                                    ? t('Remove :product', {
+                                                          product:
+                                                              line.product_name,
+                                                      })
+                                                    : t('One less :product', {
+                                                          product:
+                                                              line.product_name,
+                                                      })
                                             }
                                             disabled={busy}
                                             onClick={() => takeOne(line)}
@@ -112,7 +140,9 @@ export default function Cart({ lines, total }: Props) {
                                         <Button
                                             variant="outline"
                                             size="icon"
-                                            aria-label={`One more ${line.product_name}`}
+                                            aria-label={t('One more :product', {
+                                                product: line.product_name,
+                                            })}
                                             disabled={
                                                 busy ||
                                                 line.quantity >= line.stock
@@ -133,11 +163,13 @@ export default function Cart({ lines, total }: Props) {
                                         <Button
                                             variant="ghost"
                                             className="ml-auto"
-                                            aria-label={`Remove ${line.product_name}`}
+                                            aria-label={t('Remove :product', {
+                                                product: line.product_name,
+                                            })}
                                             disabled={busy}
                                             onClick={() => remove(line)}
                                         >
-                                            Remove
+                                            {t('Remove')}
                                         </Button>
                                     </div>
                                     {line.quantity > line.stock && (
@@ -145,8 +177,13 @@ export default function Cart({ lines, total }: Props) {
                                             className="mt-2"
                                             message={
                                                 line.stock === 0
-                                                    ? 'This just sold out. Please remove it.'
-                                                    : `Only ${line.stock} left. Please lower the quantity.`
+                                                    ? t(
+                                                          'This just sold out. Please remove it.',
+                                                      )
+                                                    : t(
+                                                          'Only :count left. Please lower the quantity.',
+                                                          { count: line.stock },
+                                                      )
                                             }
                                         />
                                     )}
@@ -154,20 +191,35 @@ export default function Cart({ lines, total }: Props) {
                             </li>
                         ))}
                     </ul>
-                    <div className="mt-6 flex items-center justify-between gap-4">
+                    <dl className="mt-6 space-y-2">
+                        <div className="flex justify-between">
+                            <dt className="text-muted-foreground">
+                                {t('Subtotal')}
+                            </dt>
+                            <dd>{formatPrice(subtotal)}</dd>
+                        </div>
+                        <div className="flex justify-between">
+                            <dt className="text-muted-foreground">
+                                {t('Delivery fee')}
+                            </dt>
+                            <dd>{formatPrice(deliveryFee)}</dd>
+                        </div>
+                    </dl>
+                    {/* Stays in view while scrolling, above the bottom menu on phones. */}
+                    <div className="sticky bottom-[calc(4.25rem+1px)] z-30 -mx-4 mt-4 flex items-center justify-between gap-4 border-t bg-background px-4 py-3 sm:static sm:mx-0 sm:px-0 sm:py-4">
                         <p className="text-lg">
-                            Total{' '}
+                            {t('Total')}{' '}
                             <strong className="ml-2 text-2xl">
-                                {formatPrice(total)}
+                                {formatPrice(subtotal + deliveryFee)}
                             </strong>
                         </p>
                         {hasProblem ? (
                             <Button disabled className="h-11 rounded-full px-8">
-                                Checkout
+                                {t('Checkout')}
                             </Button>
                         ) : (
                             <Button asChild className="h-11 rounded-full px-8">
-                                <Link href={checkout()}>Checkout</Link>
+                                <Link href={checkout()}>{t('Checkout')}</Link>
                             </Button>
                         )}
                     </div>

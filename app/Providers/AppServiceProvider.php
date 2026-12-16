@@ -3,12 +3,17 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\PayWay\PayWay;
+use App\Services\PayWay\SimulatedPayWay;
+use App\Services\Telegram\TelegramProvider;
 use Carbon\CarbonImmutable;
+use Illuminate\Foundation\DevCommands;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Socialite\Facades\Socialite;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -17,7 +22,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(PayWay::class, fn (): PayWay => config('services.payway.simulate') && ! app()->isProduction()
+            ? new SimulatedPayWay
+            : new PayWay(
+                config()->string('services.payway.url'),
+                (string) config('services.payway.merchant_id'),
+                (string) config('services.payway.api_key'),
+                config('services.payway.callback_url'),
+            ));
     }
 
     /**
@@ -26,6 +38,11 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        // Cancels unpaid orders on time while you develop.
+        DevCommands::artisan('schedule:work', 'schedule');
+
+        Socialite::extend('telegram', fn () => Socialite::buildProvider(TelegramProvider::class, config('services.telegram')));
 
         Gate::define('admin', fn (User $user): bool => $user->is_admin);
     }

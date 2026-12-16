@@ -10,19 +10,23 @@ import { formatPrice } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { store } from '@/routes/cart';
 import { index } from '@/routes/products';
+import type { Translate } from '@/hooks/use-translation';
 import type { ProductCardData, ProductDetail } from '@/types';
+import { useTranslation } from '@/hooks/use-translation';
 
 type Props = {
     product: ProductDetail;
     related: ProductCardData[];
 };
 
-function stockText(stock: number): string {
+function stockText(stock: number, t: Translate): string {
     if (stock === 0) {
-        return 'Sold out';
+        return t('Sold out');
     }
 
-    return stock <= 10 ? `Only ${stock} left` : 'In stock';
+    return stock <= 10
+        ? t('Only :count left', { count: stock })
+        : t('In stock');
 }
 
 export default function Product(props: Props) {
@@ -31,6 +35,7 @@ export default function Product(props: Props) {
 }
 
 function ProductView({ product, related }: Props) {
+    const { t } = useTranslation();
     const { category, variants } = product;
     const [selectedId, setSelectedId] = useState(
         () => (variants.find(({ stock }) => stock > 0) ?? variants[0])?.id,
@@ -41,9 +46,9 @@ function ProductView({ product, related }: Props) {
         <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6">
             <Head title={product.name} />
 
-            <nav aria-label="Breadcrumb" className="text-sm">
+            <nav aria-label={t('Breadcrumb')} className="text-sm">
                 <Link href={index()} className="hover:underline">
-                    Shop
+                    {t('Shop')}
                 </Link>
                 <span className="mx-2 text-muted-foreground">/</span>
                 <Link
@@ -74,12 +79,12 @@ function ProductView({ product, related }: Props) {
                                 {formatPrice(selected.price)}
                             </span>
                             <span className="text-sm text-muted-foreground">
-                                {stockText(selected.stock)}
+                                {stockText(selected.stock, t)}
                             </span>
                         </p>
                     ) : (
                         <p className="mt-4 text-muted-foreground">
-                            Not available right now
+                            {t('Not available right now')}
                         </p>
                     )}
 
@@ -90,7 +95,7 @@ function ProductView({ product, related }: Props) {
                     {variants.length > 0 && (
                         <fieldset className="mt-8">
                             <legend className="text-sm font-medium">
-                                Choose an option
+                                {t('Choose an option')}
                             </legend>
                             <div className="mt-3 flex flex-wrap gap-2">
                                 {variants.map((variant) => (
@@ -144,7 +149,7 @@ function ProductView({ product, related }: Props) {
                                     <div className="flex flex-wrap items-end gap-3">
                                         <div className="grid gap-2">
                                             <Label htmlFor="quantity">
-                                                Quantity
+                                                {t('Quantity')}
                                             </Label>
                                             <QuantityInput
                                                 id="quantity"
@@ -157,7 +162,7 @@ function ProductView({ product, related }: Props) {
                                             disabled={processing}
                                             className="h-11 min-w-36 flex-1 rounded-full sm:max-w-60"
                                         >
-                                            Add to cart
+                                            {t('Add to cart')}
                                         </Button>
                                     </div>
                                     <InputError
@@ -177,7 +182,7 @@ function ProductView({ product, related }: Props) {
             {related.length > 0 && (
                 <section className="mt-20">
                     <h2 className="mb-6 font-display text-2xl font-bold">
-                        More in {category.name}
+                        {t('More in :category', { category: category.name })}
                     </h2>
                     <ProductGrid products={related} />
                 </section>

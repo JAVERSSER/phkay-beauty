@@ -1,0 +1,62 @@
+# Speed-test setup. Separate from daily development, which keeps using SQLite.
+# The CPU limits keep every run comparable on the same computer.
+name: phkay-loadtest
+
+services:
+    app:
+        build:
+            context: ..
+            dockerfile: loadtest/Dockerfile
+        cpus: 4
+        ports: ['127.0.0.1:8200:8000']
+        environment:
+            SERVER_NAME: ':8000'
+            FRANKENPHP_CONFIG: 'num_threads 16'
+            APP_NAME: Phkay Beauty
+            APP_ENV: production
+            APP_DEBUG: 'false'
+            APP_URL: http://localhost:8200
+            LOG_CHANNEL: stderr
+            DB_CONNECTION: mysql
+            DB_HOST: mysql
+            DB_DATABASE: phkay
+            DB_USERNAME: phkay
+            DB_PASSWORD: phkay
+            REDIS_HOST: redis
+            # Changed by run.sh between the "before" and "after" tests.
+            CACHE_STORE: ${CACHE_STORE:-redis}
+            SESSION_DRIVER: ${SESSION_DRIVER:-redis}
+            CATALOG_CACHE_SECONDS: ${CATALOG_CACHE_SECONDS:-60}
+        depends_on:
+            mysql: { condition: service_healthy }
+            redis: { condition: service_started }
+
+    mysql:
+        image: mysql:8.4
+        cpus: 2
+        command: --innodb-buffer-pool-size=1G
+        environment:
+            MYSQL_DATABASE: phkay
+            MYSQL_USER: phkay
+            MYSQL_PASSWORD: phkay
+            MYSQL_ROOT_PASSWORD: phkay
+        volumes: ['mysql:/var/lib/mysql']
+        healthcheck:
+            test: mysqladmin ping -h 127.0.0.1 -uphkay -pphkay
+            interval: 2s
+            retries: 60
+
+    redis:
+        image: redis:7-alpine
+        cpus: 1
+
+    k6:
+        image: grafana/k6
+        profiles: [test]
+        cpus: 2
+        volumes: ['.:/loadtest']
+        environment:
+            BASE_URL: http://app:8000
+
+volumes:
+    mysql:

@@ -1,11 +1,13 @@
 import { Head, Link } from '@inertiajs/react';
 import { OrderStatusBadge } from '@/components/order-status';
 import { Pagination } from '@/components/pagination';
+import { OrderAgain } from '@/components/shop/order-again';
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/date';
 import { formatPrice } from '@/lib/money';
 import { show } from '@/routes/orders';
 import { index as products } from '@/routes/products';
+import { useTranslation } from '@/hooks/use-translation';
 import type { OrderSummaryRow, Paginated } from '@/types';
 
 export default function Orders({
@@ -13,18 +15,21 @@ export default function Orders({
 }: {
     orders: Paginated<OrderSummaryRow>;
 }) {
+    const { t, locale } = useTranslation();
     return (
         <div className="mx-auto max-w-3xl px-4 pt-10 sm:px-6">
-            <Head title="Your orders" />
-            <h1 className="font-display text-4xl font-bold">Your orders</h1>
+            <Head title={t('Your orders')} />
+            <h1 className="font-display text-4xl font-bold">
+                {t('Your orders')}
+            </h1>
 
             {orders.data.length === 0 ? (
                 <div className="py-16 text-center">
                     <p className="text-lg font-medium">
-                        You have not ordered anything yet.
+                        {t('You have not ordered anything yet.')}
                     </p>
                     <Button asChild className="mt-4 rounded-full">
-                        <Link href={products()}>Browse products</Link>
+                        <Link href={products()}>{t('Browse products')}</Link>
                     </Button>
                 </div>
             ) : (
@@ -37,12 +42,16 @@ export default function Orders({
                             >
                                 <span className="min-w-0 flex-1">
                                     <span className="font-medium">
-                                        Order #{order.id}
+                                        {t('Order #:id', { id: order.id })}
                                     </span>
                                     <span className="block text-sm text-muted-foreground">
-                                        {formatDate(order.created_at)},{' '}
-                                        {order.items}{' '}
-                                        {order.items === 1 ? 'item' : 'items'}
+                                        {formatDate(order.created_at, locale)},{' '}
+                                        {t(
+                                            order.items === 1
+                                                ? ':count item'
+                                                : ':count items',
+                                            { count: order.items },
+                                        )}
                                     </span>
                                 </span>
                                 <OrderStatusBadge status={order.status} />
@@ -50,6 +59,12 @@ export default function Orders({
                                     {formatPrice(order.total)}
                                 </span>
                             </Link>
+                            {order.status !== 'pending' && (
+                                <OrderAgain
+                                    orderId={order.id}
+                                    className="px-2 pb-4"
+                                />
+                            )}
                         </li>
                     ))}
                 </ul>

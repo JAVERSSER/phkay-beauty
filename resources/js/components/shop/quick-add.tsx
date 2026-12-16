@@ -3,12 +3,14 @@ import { Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/hooks/use-translation';
 import { formatPrice } from '@/lib/money';
 import { destroy, store, update } from '@/routes/cart';
 import type { ProductCardData } from '@/types';
 
 /** - and + buttons on a product card. They change the cart right away. */
 export function QuickAdd({ product }: { product: ProductCardData }) {
+    const { t } = useTranslation();
     const { cartQuantities } = usePage().props;
     const [busy, setBusy] = useState(false);
     const { variants } = product;
@@ -71,7 +73,7 @@ export function QuickAdd({ product }: { product: ProductCardData }) {
         <div className="mt-auto grid gap-2 pt-3">
             {variants.length > 1 && (
                 <select
-                    aria-label={`Choose an option: ${product.name}`}
+                    aria-label={`${t('Choose an option')}: ${product.name}`}
                     value={selected.id}
                     disabled={busy}
                     onChange={(event) =>
@@ -95,7 +97,9 @@ export function QuickAdd({ product }: { product: ProductCardData }) {
                     variant="ghost"
                     size="icon"
                     className="rounded-full"
-                    aria-label={`One less ${product.name}`}
+                    aria-label={t('One less :product', {
+                        product: product.name,
+                    })}
                     disabled={busy || inCart === 0}
                     onClick={takeOne}
                 >
@@ -107,7 +111,9 @@ export function QuickAdd({ product }: { product: ProductCardData }) {
                 <Button
                     size="icon"
                     className="rounded-full"
-                    aria-label={`One more ${product.name}`}
+                    aria-label={t('One more :product', {
+                        product: product.name,
+                    })}
                     disabled={busy || inCart >= selected.stock}
                     onClick={addOne}
                 >

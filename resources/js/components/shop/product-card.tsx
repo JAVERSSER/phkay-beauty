@@ -4,8 +4,10 @@ import { QuickAdd } from '@/components/shop/quick-add';
 import { formatPrice } from '@/lib/money';
 import { show } from '@/routes/products';
 import type { ProductCardData } from '@/types';
+import { useTranslation } from '@/hooks/use-translation';
 
 export function ProductCard({ product }: { product: ProductCardData }) {
+    const { t } = useTranslation();
     return (
         <Link
             href={show(product.slug)}
@@ -21,7 +23,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
                 />
                 {!product.in_stock && (
                     <span className="absolute top-3 left-3 rounded-full bg-[#232752] px-3 py-1 text-xs font-medium text-white">
-                        Sold out
+                        {t('Sold out')}
                     </span>
                 )}
             </div>
@@ -32,7 +34,13 @@ export function ProductCard({ product }: { product: ProductCardData }) {
                 <span className="font-semibold text-foreground">
                     {formatPrice(product.price_from)}
                 </span>
-                {product.variants.length > 1 && (<span>{product.variants.length} options</span>)}
+                {product.variants.length > 1 && (
+                    <span>
+                        {t(':count options', {
+                            count: product.variants.length,
+                        })}
+                    </span>
+                )}
             </p>
         </Link>
     );

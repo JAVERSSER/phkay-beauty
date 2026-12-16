@@ -18,6 +18,13 @@ export default defineConfig({
                 bunny('Bricolage Grotesque', {
                     weights: [700],
                 }),
+                // Only downloaded when a page contains Khmer letters.
+                bunny('Noto Sans Khmer', {
+                    weights: [400, 600, 700],
+                    subsets: ['khmer'],
+                    preload: false,
+                    optimizedFallbacks: false,
+                }),
             ],
         }),
         inertia(),

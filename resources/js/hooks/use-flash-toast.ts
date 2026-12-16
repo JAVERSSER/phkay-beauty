@@ -13,7 +13,15 @@ export function useFlashToast(): void {
                 return;
             }
 
-            toast[data.type](data.message);
+            const { action, position } = data;
+
+            toast[data.type](data.message, {
+                position,
+                action: action && {
+                    label: action.label,
+                    onClick: () => router.visit(action.url),
+                },
+            });
         });
     }, []);
 }

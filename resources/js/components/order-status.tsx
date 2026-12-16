@@ -1,5 +1,15 @@
 import { cn } from '@/lib/utils';
+import type { TranslationKey } from '@/lib/translate';
 import type { OrderStatus } from '@/types';
+import { useTranslation } from '@/hooks/use-translation';
+
+const labels: Record<OrderStatus, TranslationKey> = {
+    pending: 'Pending',
+    confirmed: 'Confirmed',
+    shipped: 'Shipped',
+    delivered: 'Delivered',
+    cancelled: 'Cancelled',
+};
 
 const colors: Record<OrderStatus, string> = {
     pending: 'bg-amber-100 text-amber-900',
@@ -10,14 +20,15 @@ const colors: Record<OrderStatus, string> = {
 };
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
+    const { t } = useTranslation();
     return (
         <span
             className={cn(
-                'inline-block rounded-full px-3 py-1 text-xs font-medium capitalize',
+                'inline-block rounded-full px-3 py-1 text-xs font-medium',
                 colors[status],
             )}
         >
-            {status}
+            {t(labels[status])}
         </span>
     );
 }

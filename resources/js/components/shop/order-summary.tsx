@@ -1,4 +1,5 @@
 import { formatPrice } from '@/lib/money';
+import { useTranslation } from '@/hooks/use-translation';
 
 type Line = {
     product_name: string;
@@ -10,10 +11,15 @@ type Line = {
 export function OrderSummary({
     lines,
     total,
+    deliveryFee,
 }: {
     lines: Line[];
+    /** In cents, with delivery. */
     total: number;
+    /** Zero for orders from before there was a fee. */
+    deliveryFee: number;
 }) {
+    const { t } = useTranslation();
     return (
         <div>
             <ul className="divide-y border-y">
@@ -32,8 +38,24 @@ export function OrderSummary({
                     </li>
                 ))}
             </ul>
+            {deliveryFee > 0 && (
+                <div className="space-y-2 border-b py-4">
+                    <p className="flex justify-between">
+                        <span className="text-muted-foreground">
+                            {t('Subtotal')}
+                        </span>
+                        <span>{formatPrice(total - deliveryFee)}</span>
+                    </p>
+                    <p className="flex justify-between">
+                        <span className="text-muted-foreground">
+                            {t('Delivery fee')}
+                        </span>
+                        <span>{formatPrice(deliveryFee)}</span>
+                    </p>
+                </div>
+            )}
             <p className="flex justify-between py-4 text-lg font-semibold">
-                <span>Total</span>
+                <span>{t('Total')}</span>
                 <span>{formatPrice(total)}</span>
             </p>
         </div>

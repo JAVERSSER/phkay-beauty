@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -14,16 +15,22 @@ use Illuminate\Support\Carbon;
  * @property int|null $user_id
  * @property OrderStatus $status
  * @property int $total
+ * @property int $delivery_fee
  * @property string $name
  * @property string $phone
  * @property string $address
  * @property string $city
  * @property string|null $note
+ * @property bool $contact_telegram
  * @property Carbon|null $created_at
+ * @property-read Payment|null $payment
  */
-#[Fillable(['user_id', 'status', 'total', 'name', 'phone', 'address', 'city', 'note'])]
+#[Fillable(['user_id', 'status', 'total', 'delivery_fee', 'name', 'phone', 'address', 'city', 'note', 'contact_telegram'])]
 class Order extends Model
 {
+    /** In cents, the same for every province. */
+    public const int DELIVERY_FEE = 150;
+
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
@@ -34,6 +41,28 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    /**
+     * The online payment. Cash orders have none.
+     *
+     * @return HasOne<Payment, $this>
+     */
+    public function payment(): HasOne
+    {
+        return $this->hasOne(Payment::class);
+    }
+
+    /** The customer chose to pay online and the money is not here yet. */
+    public function awaitsPayment(): bool
+    {
+        return $this->status === OrderStatus::Pending && $this->payment !== null && $this->payment->paid_at === null;
+    }
+
+    /** Until we confirm the order, and only while no money has arrived. */
+    public function customerCanCancel(): bool
+    {
+        return $this->status === OrderStatus::Pending && $this->payment?->paid_at === null;
     }
 
     /**
@@ -55,6 +84,6 @@ class Order extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['status' => OrderStatus::class];
+        return ['status' => OrderStatus::class, 'contact_telegram' => 'boolean'];
     }
 }

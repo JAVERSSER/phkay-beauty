@@ -3,6 +3,7 @@
 namespace App\Actions\Orders;
 
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\ProductVariant;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -17,16 +18,17 @@ class PlaceOrder
      * stock goes down, or nothing changes at all.
      *
      * @param  array<int, int>  $quantities  [variant id => quantity]
-     * @param  array{name: string, phone: string, address: string, city: string, note?: string|null}  $delivery
-     * @param  int  $expectedTotal  The total in cents that the customer saw
+     * @param  array{name: string, phone: string, address: string, city: string, note?: string|null, contact_telegram?: bool}  $delivery
+     * @param  int  $expectedTotal  The total in cents that the customer saw, with delivery
+     * @param  bool  $payOnline  Pay with ABA instead of cash on delivery
      */
-    public function handle(User $user, array $quantities, array $delivery, int $expectedTotal): Order
+    public function handle(User $user, array $quantities, array $delivery, int $expectedTotal, bool $payOnline = false): Order
     {
         if ($quantities === []) {
-            $this->fail('Your cart is empty.');
+            $this->fail(__('Your cart is empty.'));
         }
 
-        return DB::transaction(function () use ($user, $quantities, $delivery, $expectedTotal): Order {
+        return DB::transaction(function () use ($user, $quantities, $delivery, $expectedTotal, $payOnline): Order {
             // Lock the rows, so a second buyer waits here until we finish.
             // Always locking in id order prevents deadlocks between buyers.
             $variants = ProductVariant::query()
@@ -37,10 +39,10 @@ class PlaceOrder
                 ->get();
 
             if ($variants->count() !== count($quantities)) {
-                $this->fail('An item in your cart is no longer sold. Please review your cart.');
+                $this->fail(__('An item in your cart is no longer sold. Please review your cart.'));
             }
 
-            $total = 0;
+            $total = Order::DELIVERY_FEE;
             $items = [];
 
             foreach ($variants as $variant) {
@@ -48,7 +50,7 @@ class PlaceOrder
                 $product = $variant->product;
 
                 if ($product === null || ! $product->is_active) {
-                    $this->fail('An item in your cart is no longer sold. Please review your cart.');
+                    $this->fail(__('An item in your cart is no longer sold. Please review your cart.'));
                 }
 
                 // The stock check and the update are one SQL statement, so this
@@ -59,7 +61,7 @@ class PlaceOrder
                     ->decrement('stock', $quantity);
 
                 if ($updated !== 1) {
-                    $this->fail("Sorry, there is not enough {$product->name} ({$variant->name}) left.");
+                    $this->fail(__('Sorry, there is not enough :product (:option) left.', ['product' => $product->name, 'option' => $variant->name]));
                 }
 
                 $total += $variant->price * $quantity;
@@ -73,11 +75,15 @@ class PlaceOrder
             }
 
             if ($total !== $expectedTotal) {
-                $this->fail('A price changed while you were shopping. Please check the new total.');
+                $this->fail(__('A price changed while you were shopping. Please check the new total.'));
             }
 
-            $order = Order::create([...$delivery, 'user_id' => $user->id, 'total' => $total]);
+            $order = Order::create([...$delivery, 'user_id' => $user->id, 'total' => $total, 'delivery_fee' => Order::DELIVERY_FEE]);
             $order->items()->createMany($items);
+
+            if ($payOnline) {
+                $order->payment()->create(Payment::newAttempt());
+            }
 
             return $order;
         }, attempts: 3);

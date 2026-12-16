@@ -7,3 +7,8 @@ const usd = new Intl.NumberFormat('en-US', {
 export function formatPrice(cents: number): string {
     return usd.format(cents / 100);
 }
+
+/** A shorter price for filters: "$10" instead of "$10.00", but "$7.50". */
+export function formatShortPrice(cents: number): string {
+    return formatPrice(cents).replace(/\.00$/, '');
+}

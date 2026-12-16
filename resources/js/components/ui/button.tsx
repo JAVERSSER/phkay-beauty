@@ -24,9 +24,16 @@ const buttonVariants = cva(
         default: "h-9 px-4 py-2 has-[>svg]:px-3",
         sm: "h-8 rounded-md px-3 has-[>svg]:px-2.5",
         lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
-        icon: "size-9",
+        icon: "size-9 rounded-full",
       },
     },
+    compoundVariants: [
+      {
+        variant: ["ghost", "outline"],
+        size: "icon",
+        className: "hover:bg-neutral-200 dark:hover:bg-neutral-700",
+      },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",

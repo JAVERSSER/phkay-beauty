@@ -6,6 +6,8 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\User as ProviderUser;
 
 function admin(): User
 {
@@ -41,7 +43,7 @@ test('only admins can use the admin pages', function () {
     ];
 
     foreach ($requests as [$method, $url]) {
-        $this->{$method}($url)->assertRedirect(route('login'));
+        $this->{$method}($url)->assertRedirect(route('admin.login'));
     }
 
     $this->actingAs(User::factory()->create());
@@ -51,14 +53,23 @@ test('only admins can use the admin pages', function () {
     }
 });
 
-test('nobody can make themselves an admin by registering or editing a profile', function () {
-    $this->post(route('register.store'), [
-        'name' => 'Sly', 'email' => 'sly@example.com', 'password' => 'password', 'password_confirmation' => 'password', 'is_admin' => true,
-    ]);
-    $user = User::where('email', 'sly@example.com')->sole();
+test('after login, admins go to the admin pages and customers to their orders', function () {
+    $this->post(route('login.store'), ['email' => admin()->email, 'password' => 'password'])
+        ->assertRedirect(route('dashboard', absolute: false));
+    $this->get(route('dashboard'))->assertRedirect(route('admin.home'));
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('dashboard'))->assertRedirect(route('orders.index'));
+});
+
+test('nobody can make themselves an admin by logging in or editing a profile', function () {
+    Socialite::fake('google', (new ProviderUser)->setRaw(['is_admin' => true])->map(['id' => 'abc-1', 'name' => 'Sly']));
+    config(['services.google.client_id' => '12345', 'services.google.client_secret' => 'secret']);
+    $this->get(route('social-login.callback', ['provider' => 'google', 'code' => 'code', 'is_admin' => true]));
+    $user = User::sole();
     expect($user->is_admin)->toBeFalse();
 
-    $this->actingAs($user)->patch(route('profile.update'), ['name' => 'Sly', 'email' => 'sly@example.com', 'is_admin' => true]);
+    $this->actingAs($user)->patch(route('profile.update'), ['name' => 'Sly', 'is_admin' => true]);
     expect($user->refresh()->is_admin)->toBeFalse();
 });
 

@@ -73,7 +73,7 @@ class PasswordResetTest extends TestCase
 
             $response
                 ->assertSessionHasNoErrors()
-                ->assertRedirect(route('login'));
+                ->assertRedirect(route('admin.login', absolute: false));
 
             return true;
         });

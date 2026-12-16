@@ -77,6 +77,20 @@ export type OrderStatus =
     | 'delivered'
     | 'cancelled';
 
+/** An online payment. Cash orders have none. */
+export type Payment = {
+    paid_at: string | null;
+    expires_at: string;
+    /** Opens the payment in ABA Mobile on this device. */
+    deeplink: string | null;
+};
+
+/** A payment that has arrived, as shown on the receipt. */
+export type PaidPayment = {
+    tran_id: string;
+    paid_at: string;
+};
+
 export type OrderSummaryRow = {
     id: number;
     status: OrderStatus;
@@ -89,7 +103,9 @@ export type Order = {
     id: number;
     status: OrderStatus;
     created_at: string;
+    /** In cents, with the delivery fee. */
     total: number;
+    delivery_fee: number;
     name: string;
     phone: string;
     address: string;

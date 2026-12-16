@@ -43,9 +43,48 @@ class ProfileUpdateTest extends TestCase
         $this->assertNull($user->email_verified_at);
     }
 
+    public function test_customer_can_save_an_address_but_not_change_their_phone()
+    {
+        $user = User::factory()->create(['phone' => '+85512345678', 'email' => null]);
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'name' => 'Sokha',
+                'phone' => '+85598765432',
+                'address' => '12 Street 100',
+                'city' => 'Kampot',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $user->refresh();
+
+        $this->assertSame('+85512345678', $user->phone);
+        $this->assertSame('12 Street 100', $user->address);
+        $this->assertSame('Kampot', $user->city);
+
+        // Both can be emptied again.
+        $this->patch(route('profile.update'), ['name' => 'Sokha', 'address' => '', 'city' => ''])
+            ->assertSessionHasNoErrors();
+
+        $this->assertNull($user->refresh()->address);
+        $this->assertNull($user->city);
+    }
+
+    public function test_address_and_province_must_be_complete_and_real()
+    {
+        $this->actingAs(User::factory()->create(['phone' => '+85512345678']));
+
+        $this->patch(route('profile.update'), ['name' => 'Sokha', 'address' => '12 Street 100', 'city' => ''])
+            ->assertSessionHasErrors('city');
+        $this->patch(route('profile.update'), ['name' => 'Sokha', 'address' => '', 'city' => 'Kampot'])
+            ->assertSessionHasErrors('address');
+        $this->patch(route('profile.update'), ['name' => 'Sokha', 'address' => '12 Street 100', 'city' => 'Paris'])
+            ->assertSessionHasErrors('city');
+    }
+
     public function test_email_is_stored_in_lowercase_so_the_user_can_still_log_in()
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
 
         $this
             ->actingAs($user)

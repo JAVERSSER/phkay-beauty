@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Order;
 use App\Models\ProductVariant;
 use App\Services\Cart;
 use Illuminate\Http\RedirectResponse;
@@ -17,7 +18,11 @@ class CartController extends Controller
     {
         $lines = $this->cart->lines();
 
-        return Inertia::render('shop/cart', ['lines' => $lines, 'total' => Cart::total($lines)]);
+        return Inertia::render('shop/cart', [
+            'lines' => $lines,
+            'subtotal' => Cart::total($lines),
+            'deliveryFee' => Order::DELIVERY_FEE,
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -29,7 +34,11 @@ class CartController extends Controller
 
         $this->cart->add(ProductVariant::query()->findOrFail((int) $data['variant_id']), (int) $data['quantity']);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Added to your cart.']);
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => __('Added to your cart.'),
+            'action' => ['label' => __('View cart'), 'url' => route('cart.index', absolute: false)],
+        ]);
 
         return back();
     }

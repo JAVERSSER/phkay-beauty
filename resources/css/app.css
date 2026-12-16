@@ -9,12 +9,55 @@
 
 @theme {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Instrument Sans', 'Noto Sans Khmer', ui-sans-serif, system-ui,
+        sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 
     --font-display: 'Bricolage Grotesque', var(--font-sans);
     --color-star: #f5b942;
+
+    /* The tick after a payment: the circle pops in, then the tick is drawn. */
+    --animate-success-circle: success-circle 0.5s
+        cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    --animate-success-tick: success-tick 0.4s ease-out 0.4s backwards;
+    --animate-success-ripple: success-ripple 0.9s ease-out 0.35s backwards;
+    --animate-success-text: success-text 0.4s ease-out 0.7s backwards;
+
+    @keyframes success-circle {
+        from {
+            transform: scale(0);
+        }
+    }
+
+    /* Hidden at the start, because a round line end shows as a dot. */
+    @keyframes success-tick {
+        0% {
+            stroke-dashoffset: 1;
+            opacity: 0;
+        }
+
+        1% {
+            opacity: 1;
+        }
+    }
+
+    @keyframes success-ripple {
+        0% {
+            transform: scale(0.6);
+            opacity: 0;
+        }
+
+        1% {
+            opacity: 0.5;
+        }
+    }
+
+    @keyframes success-text {
+        from {
+            transform: translateY(0.5rem);
+            opacity: 0;
+        }
+    }
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -133,6 +176,33 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(0.269 0 0);
     --sidebar-ring: oklch(0.439 0 0);
+}
+
+/* Dark mode has light text, which cannot be read on paper. */
+@media print {
+    :root,
+    .dark {
+        --background: #fff;
+        --foreground: #000;
+        --muted-foreground: #444;
+        --border: #ccc;
+    }
+
+    html {
+        background: #fff !important;
+    }
+}
+
+/* Messages move up while the quick checkout bar is on the page. */
+:root:has([data-quick-checkout]) {
+    --quick-checkout-height: 4.5rem;
+}
+
+/* Khmer stacks letters above and below the line, so it needs taller lines.
+   Outside a layer, so it wins over the text size classes. */
+:lang(km) :is(h1, h2, h3) {
+    line-height: 1.5;
+    letter-spacing: normal;
 }
 
 @layer base {

@@ -67,6 +67,76 @@ test('products can be sorted by price', function () {
         ->and(productNames(['sort' => 'price_desc']))->toBe(['Costly', 'Middle', 'Cheap']);
 });
 
+test('products can be filtered by price', function () {
+    foreach (['Cheap' => 999, 'Middle' => 1000, 'Costly' => 2001] as $name => $price) {
+        Product::factory()->create(['name' => $name, 'price_from' => $price]);
+    }
+
+    expect(productNames(['min' => '10', 'sort' => 'price_asc']))->toBe(['Middle', 'Costly'])
+        ->and(productNames(['max' => '9.99']))->toBe(['Cheap'])
+        ->and(productNames(['min' => '10', 'max' => '20']))->toBe(['Middle'])
+        // The wrong way round still works.
+        ->and(productNames(['min' => '20', 'max' => '10']))->toBe(['Middle'])
+        ->and(productNames(['min' => '-5', 'max' => 'abc']))->toHaveCount(3);
+});
+
+test('the price slider covers every active product', function () {
+    Product::factory()->create(['price_from' => 350]);
+    Product::factory()->create(['price_from' => 2701]);
+    Product::factory()->create(['price_from' => 9900, 'is_active' => false]);
+
+    $this->get(route('products.index', ['max' => '5']))
+        ->assertInertia(fn (Assert $page) => $page->where('priceBounds', ['min' => 3, 'max' => 28]));
+});
+
+test('the catalog works without products', function () {
+    $this->get(route('products.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('priceBounds', ['min' => 0, 'max' => 0]));
+});
+
+test('the filter panel can count products before showing them', function () {
+    $category = Category::factory()->create(['slug' => 'makeup']);
+    Product::factory()->for($category)->create(['price_from' => 500]);
+    Product::factory()->for($category)->create(['price_from' => 1500]);
+    Product::factory()->create(['price_from' => 1500]);
+    Product::factory()->for($category)->create(['price_from' => 1500, 'is_active' => false]);
+
+    $count = fn (array $query) => $this->getJson(route('products.count', $query))->assertOk()->json('count');
+
+    expect($count([]))->toBe(3)
+        ->and($count(['category' => 'makeup', 'min' => '10']))->toBe(1)
+        ->and($count(['min' => '50']))->toBe(0);
+});
+
+test('live search returns matching active products', function () {
+    Product::factory()->count(9)->sequence(fn ($sequence) => ['name' => "Lotus {$sequence->index}"])->create();
+    Product::factory()->create(['name' => 'Brush']);
+    Product::factory()->create(['name' => 'Lotus hidden', 'is_active' => false]);
+
+    $this->getJson(route('products.search', ['q' => 'lotus', 'sort' => 'name']))
+        ->assertOk()
+        ->assertJsonPath('total', 9)
+        ->assertJsonCount(8, 'products')
+        ->assertJsonPath('products.0.name', 'Lotus 0');
+
+    // Before anything is typed, there is something to browse.
+    $this->getJson(route('products.search'))->assertOk()->assertJsonPath('total', 10);
+});
+
+test('live search can be filtered', function () {
+    $category = Category::factory()->create(['slug' => 'makeup']);
+    Product::factory()->for($category)->create(['name' => 'Lotus Tint', 'price_from' => 1500]);
+    Product::factory()->for($category)->create(['name' => 'Lotus Balm', 'price_from' => 500]);
+    Product::factory()->create(['name' => 'Lotus Serum', 'price_from' => 1500]);
+
+    $this->getJson(route('products.search', ['q' => 'lotus', 'category' => 'makeup', 'min' => '10']))
+        ->assertOk()
+        ->assertJsonPath('total', 1)
+        ->assertJsonPath('products.0.name', 'Lotus Tint')
+        ->assertJsonPath('priceBounds', ['min' => 5, 'max' => 15])
+        ->assertJsonCount(2, 'categories');
+});
+
 test('sold out products can be hidden', function () {
     Product::factory()->has(ProductVariant::factory()->state(['stock' => 0]), 'variants')->create(['name' => 'Gone']);
     Product::factory()->has(ProductVariant::factory()->state(['stock' => 2]), 'variants')->create(['name' => 'Here']);
