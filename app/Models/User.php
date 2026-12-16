@@ -22,6 +22,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 /**
  * @property int $id
  * @property string $name
+ * @property string|null $username
  * @property string|null $email
  * @property string|null $phone
  * @property string|null $telegram_id

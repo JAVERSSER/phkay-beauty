@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use Database\Seeders\AdminSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Fortify\Features;
@@ -30,6 +31,42 @@ class AuthenticationTest extends TestCase
 
         $this->assertAuthenticated();
         $response->assertRedirect(route('dashboard', absolute: false));
+    }
+
+    public function test_admins_can_log_in_with_username()
+    {
+        User::factory()->admin()->create(['username' => 'admin', 'password' => 'admin']);
+
+        $response = $this->post(route('login.store'), [
+            'email' => 'Admin',
+            'password' => 'admin',
+        ]);
+
+        $this->assertAuthenticated();
+        $response->assertRedirect(route('dashboard', absolute: false));
+    }
+
+    public function test_customers_cannot_log_in_with_username()
+    {
+        User::factory()->create(['username' => 'sokha']);
+
+        $this->post(route('login.store'), ['email' => 'sokha', 'password' => 'password'])
+            ->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
+    public function test_the_admin_seeder_makes_an_admin_who_can_log_in()
+    {
+        $this->seed(AdminSeeder::class);
+        $this->seed(AdminSeeder::class);
+
+        $this->assertSame(1, User::query()->where('username', 'admin')->count());
+
+        $this->post(route('login.store'), ['email' => 'admin', 'password' => 'admin'])
+            ->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertAuthenticated();
     }
 
     public function test_users_with_two_factor_enabled_are_redirected_to_two_factor_challenge()

@@ -99,5 +99,5 @@ export default function AdminLogin({ status }: { status?: string }) {
 
 AdminLogin.layout = {
     title: 'Admin login',
-    description: 'Enter your email and password below to log in',
+    description: 'Enter your email or username and password below to log in',
 };

@@ -43,7 +43,12 @@ class FortifyServiceProvider extends ServiceProvider
 
         // Customers log in with Telegram, Google or their phone. Email and password are for admins only.
         Fortify::authenticateUsing(function (Request $request): ?User {
-            $user = User::query()->where('email', $request->input('email'))->where('is_admin', true)->first();
+            // The login form's "email" field takes an email or a username.
+            $login = $request->input('email');
+            $user = User::query()
+                ->where('is_admin', true)
+                ->where(fn ($query) => $query->where('email', $login)->orWhere('username', $login))
+                ->first();
 
             return $user?->password !== null && Hash::check($request->input('password'), $user->password) ? $user : null;
         });

@@ -20,11 +20,6 @@ class DatabaseSeeder extends Seeder
             'email' => 'test@example.com',
         ]);
 
-        User::factory()->admin()->create([
-            'name' => 'Shop Admin',
-            'email' => 'admin@example.com',
-        ]);
-
-        $this->call(CatalogSeeder::class);
+        $this->call([AdminSeeder::class, CatalogSeeder::class]);
     }
 }
