@@ -4,9 +4,12 @@ namespace App\Actions\Products;
 
 use App\Models\Product;
 use App\Models\ProductVariant;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * @phpstan-type VariantData array{id: int|null, name: string, sku: string, price: int, original_price: int|null, stock: int, seen_stock: int, color: string|null}
@@ -19,15 +22,49 @@ class SaveProduct
      *
      * @param  ProductData  $data
      * @param  list<VariantData>  $variants
+     * @param  array<string, UploadedFile|string|null>  $photos  New files or saved paths; see ProductRequest::photos()
      */
-    public function handle(Product $product, array $data, array $variants): Product
+    public function handle(Product $product, array $data, array $variants, array $photos = []): Product
     {
-        return DB::transaction(function () use ($product, $data, $variants): Product {
+        $disk = Storage::disk('public');
+        $before = array_filter([$product->photo, $product->hover_photo]);
+        $uploaded = [];
+
+        foreach ($photos as $field => $photo) {
+            if ($photo instanceof UploadedFile) {
+                $photos[$field] = $uploaded[] = (string) $photo->store('products', 'public');
+            }
+        }
+
+        $photos += ['photo' => $product->photo, 'hover_photo' => $product->hover_photo];
+        // With only a second photo, that one becomes the main photo.
+        $after = array_values(array_unique(array_filter([$photos['photo'], $photos['hover_photo']])));
+
+        try {
+            $this->save($product, [...$data, 'photo' => $after[0] ?? null, 'hover_photo' => $after[1] ?? null], $variants);
+        } catch (Throwable $exception) {
+            $disk->delete($uploaded);
+
+            throw $exception;
+        }
+
+        $disk->delete(array_diff($before, $after));
+
+        return $product;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  list<VariantData>  $variants
+     */
+    private function save(Product $product, array $data, array $variants): void
+    {
+        DB::transaction(function () use ($product, $data, $variants): void {
             $product->fill($data);
 
             // Keep the address of an existing product, so old links still work.
             if (! $product->exists) {
-                $product->slug = $this->uniqueSlug($data['name']);
+                $product->slug = $this->uniqueSlug($product->name);
             }
 
             $product->save();
@@ -51,8 +88,6 @@ class SaveProduct
                     'stock' => $this->newStock($variant, $row, $index),
                 ])->save();
             }
-
-            return $product;
         }, attempts: 3);
     }
 

@@ -22,6 +22,8 @@ export type ProductCardData = {
     name: string;
     slug: string;
     artwork: Artwork;
+    /** Addresses of at most two photos, the main one first. */
+    photos: string[];
     color: string;
     /** Lowest price, in cents. */
     price_from: number;
@@ -53,6 +55,8 @@ export type ProductDetail = {
     slug: string;
     description: string;
     artwork: Artwork;
+    /** Addresses of at most two photos, the main one first. */
+    photos: string[];
     color: string;
     category: Pick<Category, 'id' | 'name' | 'slug'>;
     variants: ProductVariant[];
@@ -79,6 +83,8 @@ export type CartLine = {
     product_name: string;
     slug: string;
     artwork: Artwork;
+    /** Addresses of at most two photos, the main one first. */
+    photos: string[];
 };
 
 export type Paginated<T> = {

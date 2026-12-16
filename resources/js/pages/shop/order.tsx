@@ -2,7 +2,6 @@ import { Head, Link } from '@inertiajs/react';
 import { OrderStatusBadge } from '@/components/order-status';
 import { CancelOrder } from '@/components/shop/cancel-order';
 import { CheckoutSteps } from '@/components/shop/checkout-steps';
-import { OrderAgain } from '@/components/shop/order-again';
 import { OrderTracker } from '@/components/shop/order-tracker';
 import { OrderSummary } from '@/components/shop/order-summary';
 import { PayWithAba } from '@/components/shop/pay-with-aba';
@@ -148,9 +147,6 @@ export default function Order({
             )}
 
             <div className="mt-8 flex flex-wrap gap-3">
-                {order.status !== 'pending' && (
-                    <OrderAgain orderId={order.id} />
-                )}
                 <Button asChild variant="outline" className="rounded-full">
                     <Link href={index()}>{t('Continue shopping')}</Link>
                 </Button>

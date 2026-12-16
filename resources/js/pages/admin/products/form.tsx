@@ -1,5 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import { AdminPhotoInput } from '@/components/admin-photo-input';
+import type { Photo } from '@/components/admin-photo-input';
 import InputError from '@/components/input-error';
 import { ProductArt } from '@/components/shop/product-art';
 import { Button } from '@/components/ui/button';
@@ -18,6 +20,8 @@ type Product = {
     description: string;
     artwork: Artwork;
     color: string;
+    photo: string | null;
+    hover_photo: string | null;
     is_active: boolean;
     routine_step: RoutineStep | null;
     variants: {
@@ -73,6 +77,8 @@ export default function ProductForm({ product, categories, artworks }: Props) {
         description: product?.description ?? '',
         artwork: product?.artwork ?? artworks[0],
         color: product?.color ?? '#7fb2d9',
+        photo: (product?.photo ?? null) as Photo,
+        hover_photo: (product?.hover_photo ?? null) as Photo,
         is_active: product?.is_active ?? true,
         routine_step: product?.routine_step ?? null,
         variants: product
@@ -105,7 +111,11 @@ export default function ProductForm({ product, categories, artworks }: Props) {
             className="grid max-w-5xl gap-8 p-4 md:p-6"
             onSubmit={(event) => {
                 event.preventDefault();
-                form.submit(product ? update(product.slug) : store(), {
+                // PHP only reads uploaded files from a POST request.
+                form.transform((values) =>
+                    product ? { ...values, _method: 'put' } : values,
+                );
+                form.post(product ? update.url(product.slug) : store.url(), {
                     preserveScroll: true,
                 });
             }}
@@ -115,7 +125,7 @@ export default function ProductForm({ product, categories, artworks }: Props) {
                 {product ? `Edit ${product.name}` : 'Add product'}
             </h1>
 
-            <div className="grid gap-8 md:grid-cols-[1fr_14rem]">
+            <div className="grid gap-8 md:grid-cols-[1fr_18rem]">
                 <div className="grid content-start gap-5">
                     <Field id="name" label="Name" error={errors.name}>
                         <Input
@@ -204,6 +214,27 @@ export default function ProductForm({ product, categories, artworks }: Props) {
                 </div>
 
                 <div className="grid content-start gap-4">
+                    <div className="grid grid-cols-2 gap-3">
+                        <AdminPhotoInput
+                            id="photo"
+                            label="Photo"
+                            value={data.photo}
+                            error={errors.photo}
+                            onChange={(photo) => setData('photo', photo)}
+                        />
+                        <AdminPhotoInput
+                            id="hover_photo"
+                            label="Second photo"
+                            value={data.hover_photo}
+                            error={errors.hover_photo}
+                            onChange={(photo) => setData('hover_photo', photo)}
+                        />
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                        Customers see the second photo on hover, or when they
+                        swipe on a phone. Square photos look best. Without
+                        photos, the shop shows this drawing:
+                    </p>
                     <ProductArt
                         artwork={data.artwork}
                         color={data.color}

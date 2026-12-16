@@ -2,7 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { toast } from 'sonner';
-import { ProductArt } from '@/components/shop/product-art';
+import { ProductPhotos } from '@/components/shop/product-photos';
 import { ProductGrid } from '@/components/shop/product-card';
 import { ProductReviews } from '@/components/shop/product-reviews';
 import {
@@ -109,8 +109,10 @@ function ProductView({
             </nav>
 
             <div className="mt-6 grid gap-8 md:grid-cols-2 md:gap-14">
-                <ProductArt
+                <ProductPhotos
                     artwork={product.artwork}
+                    photos={product.photos}
+                    alt={product.name}
                     color={selected?.color ?? product.color}
                     className="aspect-square rounded-3xl"
                 />

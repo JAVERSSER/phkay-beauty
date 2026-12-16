@@ -162,7 +162,7 @@ class Cart
     /**
      * Cart rows ready to display. Items the shop no longer sells are dropped.
      *
-     * @return list<array{variant_id: int, quantity: int, stock: int, price: int, variant_name: string, color: string, product_name: string, slug: string, artwork: string}>
+     * @return list<array{variant_id: int, quantity: int, stock: int, price: int, variant_name: string, color: string, product_name: string, slug: string, artwork: string, photos: list<string>}>
      */
     public function lines(): array
     {
@@ -195,6 +195,7 @@ class Cart
                 'product_name' => $variant->product->name,
                 'slug' => $variant->product->slug,
                 'artwork' => $variant->product->artwork,
+                'photos' => $variant->product->photos(),
             ];
         }
 

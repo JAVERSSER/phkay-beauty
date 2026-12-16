@@ -1,7 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { OrderStatusBadge } from '@/components/order-status';
 import { Pagination } from '@/components/pagination';
-import { OrderAgain } from '@/components/shop/order-again';
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/date';
 import { formatPrice } from '@/lib/money';
@@ -59,12 +58,6 @@ export default function Orders({
                                     {formatPrice(order.total)}
                                 </span>
                             </Link>
-                            {order.status !== 'pending' && (
-                                <OrderAgain
-                                    orderId={order.id}
-                                    className="px-2 pb-4"
-                                />
-                            )}
                         </li>
                     ))}
                 </ul>

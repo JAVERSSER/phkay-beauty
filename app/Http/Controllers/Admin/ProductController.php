@@ -38,6 +38,7 @@ class ProductController extends Controller
         return Inertia::render('admin/products/index', [
             'products' => $this->page($products, fn (Product $product): array => [
                 ...$product->only(['id', 'name', 'slug', 'artwork', 'color', 'price_from', 'is_active']),
+                'photos' => $product->photos(),
                 'category' => $product->category?->name,
                 'stock' => (int) $product->getAttribute('variants_sum_stock'),
                 'low' => $product->variants->map(fn (ProductVariant $variant): array => $variant->only(['id', 'name', 'stock'])),
@@ -55,7 +56,7 @@ class ProductController extends Controller
 
     public function store(ProductRequest $request, SaveProduct $save): RedirectResponse
     {
-        $product = $save->handle(new Product, $request->product(), $request->variants());
+        $product = $save->handle(new Product, $request->product(), $request->variants(), $request->photos());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "{$product->name} was added."]);
 
@@ -69,7 +70,7 @@ class ProductController extends Controller
 
     public function update(ProductRequest $request, Product $product, SaveProduct $save): RedirectResponse
     {
-        $save->handle($product, $request->product(), $request->variants());
+        $save->handle($product, $request->product(), $request->variants(), $request->photos());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "{$product->name} was saved."]);
 
@@ -80,7 +81,7 @@ class ProductController extends Controller
     {
         return Inertia::render('admin/products/form', [
             'product' => $product ? [
-                ...$product->only(['id', 'category_id', 'name', 'slug', 'description', 'artwork', 'color', 'is_active', 'routine_step']),
+                ...$product->only(['id', 'category_id', 'name', 'slug', 'description', 'artwork', 'color', 'photo', 'hover_photo', 'is_active', 'routine_step']),
                 'variants' => $product->variants()->orderBy('id')->get()->map(
                     fn (ProductVariant $variant): array => $variant->only(['id', 'name', 'sku', 'price', 'original_price', 'stock', 'color']),
                 ),

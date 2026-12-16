@@ -14,6 +14,7 @@ type Row = {
     name: string;
     slug: string;
     artwork: Artwork;
+    photos: string[];
     color: string;
     price_from: number;
     is_active: boolean;
@@ -111,6 +112,7 @@ export default function AdminProducts({
                                         >
                                             <ProductArt
                                                 artwork={product.artwork}
+                                                photos={product.photos}
                                                 color={product.color}
                                                 className="size-11 shrink-0 rounded-lg"
                                             />

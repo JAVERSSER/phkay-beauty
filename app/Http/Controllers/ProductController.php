@@ -96,7 +96,10 @@ class ProductController extends Controller
         $user = $request->user();
 
         return Inertia::render('shop/product', [
-            'product' => $product->only(['id', 'name', 'slug', 'description', 'artwork', 'color', 'category', 'variants', 'routine_step']),
+            'product' => [
+                ...$product->only(['id', 'name', 'slug', 'description', 'artwork', 'color', 'category', 'variants', 'routine_step']),
+                'photos' => $product->photos(),
+            ],
             'rating' => round((float) $product->getAttribute('reviews_avg_rating'), 1),
             'reviewsCount' => (int) $product->getAttribute('reviews_count'),
             'reviews' => $product->reviews()->with('user:id,name')->latest()->latest('id')->limit(self::REVIEWS)->get()

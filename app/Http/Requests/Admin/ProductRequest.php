@@ -6,6 +6,7 @@ use App\Actions\Products\SaveProduct;
 use App\Enums\RoutineStep;
 use App\Models\Product;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
 use Illuminate\Validation\Rules\Exists;
@@ -32,6 +33,8 @@ class ProductRequest extends FormRequest
             'description' => ['required', 'string', 'max:2000'],
             'artwork' => ['required', Rule::in(Product::ARTWORKS)],
             'color' => ['required', 'string', self::COLOR],
+            'photo' => $this->photoRules('photo', $product),
+            'hover_photo' => $this->photoRules('hover_photo', $product),
             'is_active' => ['required', 'boolean'],
             'routine_step' => ['nullable', Rule::enum(RoutineStep::class)],
             'variants' => ['required', 'array', 'list', 'min:1', 'max:30'],
@@ -63,6 +66,7 @@ class ProductRequest extends FormRequest
     {
         return [
             'category_id' => 'category',
+            'hover_photo' => 'second photo',
             'variants' => 'options',
             'variants.*.name' => 'name',
             'variants.*.sku' => 'SKU',
@@ -87,6 +91,17 @@ class ProductRequest extends FormRequest
         ];
     }
 
+    /**
+     * Photos in the form: a new file, the path of a saved one, or null to remove
+     * it. A photo that was not sent is left as it is.
+     *
+     * @return array<string, UploadedFile|string|null>
+     */
+    public function photos(): array
+    {
+        return $this->safe(['photo', 'hover_photo']);
+    }
+
     /** @return list<VariantData> */
     public function variants(): array
     {
@@ -101,6 +116,19 @@ class ProductRequest extends FormRequest
             'seen_stock' => (int) ($row['seen_stock'] ?? $row['stock']),
             'color' => $row['color'] ?? null,
         ], array_values($this->validated('variants')));
+    }
+
+    /** @return array<int, In|string> */
+    private function photoRules(string $field, mixed $product): array
+    {
+        if ($this->file($field) !== null) {
+            return ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'];
+        }
+
+        $saved = $product instanceof Product ? array_filter([$product->photo, $product->hover_photo]) : [];
+
+        // Only its own photos, never the path of another file.
+        return ['nullable', 'string', Rule::in($saved)];
     }
 
     /** @return array<array-key, mixed> */

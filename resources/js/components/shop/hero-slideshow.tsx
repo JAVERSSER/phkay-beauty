@@ -69,6 +69,7 @@ function WelcomeSlide({ products }: { products: ProductCardData[] }) {
                         <ProductArt
                             key={product.id}
                             artwork={product.artwork}
+                            photos={product.photos}
                             color={product.color}
                             className="aspect-square rounded-2xl"
                         />
@@ -111,6 +112,7 @@ function ProductSlide({ product }: { product: ProductCardData }) {
                 </div>
                 <ProductArt
                     artwork={product.artwork}
+                    photos={product.photos}
                     color={product.color}
                     className="mx-auto size-40 md:size-80 [&>svg]:size-full"
                 />

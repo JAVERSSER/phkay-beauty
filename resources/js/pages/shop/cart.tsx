@@ -91,6 +91,7 @@ export default function Cart({ lines: savedLines, delivery: rules }: Props) {
                             >
                                 <ProductArt
                                     artwork={line.artwork}
+                                    photos={line.photos}
                                     color={line.color}
                                     className="size-20 shrink-0 rounded-xl sm:size-24"
                                 />

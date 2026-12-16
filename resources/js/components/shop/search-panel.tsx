@@ -115,6 +115,7 @@ export function SearchPanel({ onLeave }: { onLeave: () => void }) {
                                     >
                                         <ProductArt
                                             artwork={product.artwork}
+                                            photos={product.photos}
                                             color={product.color}
                                             className="size-14 shrink-0 rounded-xl"
                                         />

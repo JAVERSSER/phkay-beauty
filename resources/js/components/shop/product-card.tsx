@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ProductArt } from '@/components/shop/product-art';
+import { ProductPhotos } from '@/components/shop/product-photos';
 import {
     DiscountBadge,
     SalePrice,
@@ -26,8 +26,9 @@ export function ProductCard({ product }: { product: ProductCardData }) {
             className="group block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
             <div className="relative overflow-hidden rounded-2xl">
-                <ProductArt
+                <ProductPhotos
                     artwork={product.artwork}
+                    photos={product.photos}
                     color={product.color}
                     className="aspect-square transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
                 />

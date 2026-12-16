@@ -22,6 +22,7 @@ class ProductCardResource extends JsonResource
             'slug' => $this->slug,
             'artwork' => $this->artwork,
             'color' => $this->color,
+            'photos' => $this->photos(),
             'price_from' => $this->price_from,
             'category' => $this->category?->name,
             'variants' => $this->variants->map->only(['id', 'name', 'price', 'original_price', 'stock'])->all(),

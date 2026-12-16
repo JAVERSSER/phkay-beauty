@@ -5,7 +5,7 @@ import type { Artwork } from '@/types';
 const ink = '#232752';
 const pale = '#fbfaff';
 
-/** Simple drawings used until real product photos are uploaded. */
+/** Simple drawings for products without photos. */
 function shapes(color: string): Record<Artwork, ReactNode> {
     return {
         bottle: (
@@ -122,10 +122,30 @@ function shapes(color: string): Record<Artwork, ReactNode> {
 type Props = {
     artwork: Artwork;
     color: string;
+    /** The first one replaces the drawing. */
+    photos?: string[];
+    alt?: string;
     className?: string;
 };
 
-export function ProductArt({ artwork, color, className }: Props) {
+export function ProductArt({
+    artwork,
+    color,
+    photos = [],
+    alt = '',
+    className,
+}: Props) {
+    if (photos[0]) {
+        return (
+            <img
+                src={photos[0]}
+                alt={alt}
+                loading="lazy"
+                className={cn('w-full object-cover', className)}
+            />
+        );
+    }
+
     return (
         <div
             aria-hidden="true"

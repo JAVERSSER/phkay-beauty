@@ -20,11 +20,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $description
  * @property string $artwork
  * @property string $color
+ * @property string|null $photo
+ * @property string|null $hover_photo
  * @property int $price_from
  * @property bool $is_active
  * @property RoutineStep|null $routine_step
  */
-#[Fillable(['category_id', 'name', 'slug', 'description', 'artwork', 'color', 'price_from', 'is_active', 'routine_step'])]
+#[Fillable(['category_id', 'name', 'slug', 'description', 'artwork', 'color', 'photo', 'hover_photo', 'price_from', 'is_active', 'routine_step'])]
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
@@ -65,6 +67,20 @@ class Product extends Model
             ->where('status', OrderStatus::Delivered)
             ->whereHas('items', fn ($query) => $query->whereIn('product_variant_id', $this->variants()->select('id')))
             ->exists();
+    }
+
+    /**
+     * Addresses of the photos, the main one first. They have no domain, so they
+     * keep working when the address of the shop changes.
+     *
+     * @return list<string>
+     */
+    public function photos(): array
+    {
+        return array_map(
+            fn (string $path): string => "/storage/{$path}",
+            array_values(array_filter([$this->photo, $this->hover_photo])),
+        );
     }
 
     /** Copy the lowest variant price onto the product. */
