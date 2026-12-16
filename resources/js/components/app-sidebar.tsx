@@ -1,11 +1,11 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
     ClipboardList,
+    LayoutDashboard,
     Package,
-    Receipt,
     Star,
-    Store,
     Users,
+    Wallet,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
@@ -19,24 +19,21 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { home } from '@/routes';
+import { home } from '@/routes/admin';
+import { index as adminExpenses } from '@/routes/admin/expenses';
 import { index as adminOrders } from '@/routes/admin/orders';
 import { index as adminProducts } from '@/routes/admin/products';
 import { index as adminReviews } from '@/routes/admin/reviews';
 import { index as adminUsers } from '@/routes/admin/users';
-import { index as orders } from '@/routes/orders';
 import type { NavItem } from '@/types';
 
 const adminNavItems: NavItem[] = [
+    { title: 'Dashboard', href: home(), icon: LayoutDashboard },
     { title: 'Orders', href: adminOrders(), icon: ClipboardList },
+    { title: 'Expenses', href: adminExpenses(), icon: Wallet },
     { title: 'Products', href: adminProducts(), icon: Package },
     { title: 'Reviews', href: adminReviews(), icon: Star },
     { title: 'Users', href: adminUsers(), icon: Users },
-];
-
-const shopNavItems: NavItem[] = [
-    { title: 'View shop', href: home(), icon: Store },
-    { title: 'My orders', href: orders(), icon: Receipt },
 ];
 
 export function AppSidebar() {
@@ -60,7 +57,6 @@ export function AppSidebar() {
                 {auth.user.is_admin && (
                     <NavMain label="Admin" items={adminNavItems} />
                 )}
-                <NavMain label="Shop" items={shopNavItems} />
             </SidebarContent>
 
             <SidebarFooter>

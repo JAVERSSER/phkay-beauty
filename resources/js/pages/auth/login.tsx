@@ -9,14 +9,11 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
-import PasskeyVerify from '@/components/passkey-verify';
 
 export default function AdminLogin({ status }: { status?: string }) {
     return (
         <>
             <Head title="Admin login" />
-
-            <PasskeyVerify />
 
             <Form
                 {...store.form()}
@@ -96,8 +93,3 @@ export default function AdminLogin({ status }: { status?: string }) {
         </>
     );
 }
-
-AdminLogin.layout = {
-    title: 'Admin login',
-    description: 'Enter your email and password below to log in',
-};

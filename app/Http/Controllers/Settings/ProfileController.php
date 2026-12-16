@@ -22,6 +22,7 @@ class ProfileController extends Controller
     {
         return Inertia::render('settings/profile', [
             'status' => $request->session()->get('status'),
+            'hasPhoto' => $request->user()->uploadedPhoto() !== null,
             'genders' => array_column(Gender::cases(), 'value'),
             'provinces' => array_column(Province::cases(), 'value'),
         ]);
