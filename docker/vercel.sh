@@ -9,6 +9,13 @@ if [ -z "$APP_URL" ] && [ -n "$VERCEL_PROJECT_PRODUCTION_URL" ]; then
 fi
 export SERVER_NAME=":${PORT:-80}"
 
-php artisan config:cache
+# The disk may be read-only, except for /tmp. The page templates were made with the image.
+export LARAVEL_STORAGE_PATH=/tmp/storage APP_CONFIG_CACHE=/tmp/config.php
+export XDG_CONFIG_HOME=/tmp/caddy/config XDG_DATA_HOME=/tmp/caddy/data
+mkdir -p /tmp/storage/app /tmp/storage/logs /tmp/storage/framework/cache/data /tmp/storage/framework/sessions
+cp -Rp storage/framework/views /tmp/storage/framework/
+
+# Only makes the shop faster, so it starts without it too.
+php artisan config:cache || rm -f "$APP_CONFIG_CACHE"
 
 exec frankenphp run --config /etc/frankenphp/Caddyfile

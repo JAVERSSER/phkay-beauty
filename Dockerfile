@@ -34,16 +34,21 @@ RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 COPY --from=build /app /app
 # These do not depend on variables, so they can be made now.
 RUN php artisan route:cache && php artisan view:cache
+# The server asks for a special permission to use port 80. We run as root and do not
+# need it, and hosts that forbid it would refuse to start the server.
+RUN setcap -r /usr/local/bin/frankenphp
 
 # Safe defaults. Variables set in Railway win over these.
 # TRUSTED_PROXIES=* because visitors only reach the container through the HTTPS
 # proxy of Railway or Vercel. Without it, links use http and browsers block the CSS and JavaScript.
+# The Inertia developer tools record requests, also on a public demo with APP_ENV=local.
 ENV APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \
     LOG_LEVEL=warning \
     DB_CONNECTION=mysql \
     SESSION_SECURE_COOKIE=true \
-    TRUSTED_PROXIES=*
+    TRUSTED_PROXIES=* \
+    INERTIA_DEVTOOLS_ENABLED=false
 
 CMD ["sh", "/app/docker/start.sh"]
