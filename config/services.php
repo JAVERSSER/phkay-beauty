@@ -59,6 +59,19 @@ return [
         'sender' => env('PLASGATE_SENDER'),
     ],
 
+    // Not used now: App\Services\Telegram\TelegramGateway can send login codes by Telegram. Copy the token at https://gateway.telegram.org
+    'telegram_gateway' => [
+        'url' => env('TELEGRAM_GATEWAY_URL', 'https://gatewayapi.telegram.org'),
+        'token' => env('TELEGRAM_GATEWAY_TOKEN'),
+    ],
+
+    // A made-up phone that always gets the same login code and no message.
+    // Only works on a developer's computer (APP_ENV=local) and in tests.
+    'fake_phone' => [
+        'number' => env('FAKE_PHONE_NUMBER'),
+        'code' => env('FAKE_PHONE_CODE'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

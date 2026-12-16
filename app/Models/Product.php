@@ -114,9 +114,10 @@ class Product extends Model
     public function scopeSearch(Builder $query, string $term): void
     {
         // Treat % and _ typed by the customer as normal characters.
+        // lower() because PostgreSQL, unlike SQLite, sees capital letters as different.
         $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term);
 
-        $query->whereRaw("name like ? escape '!'", ["%{$escaped}%"]);
+        $query->whereRaw("lower(name) like lower(?) escape '!'", ["%{$escaped}%"]);
     }
 
     /** @return array<string, string> */

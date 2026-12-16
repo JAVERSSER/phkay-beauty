@@ -30,11 +30,14 @@ class PhoneLoginController extends Controller
             $this->fail('phone', __('Enter a Cambodian mobile number, like 012 345 678.'));
         }
 
-        if (! $sms->isAvailable()) {
-            $this->fail('phone', __('This login is not available yet. Please try the other one.'));
-        }
+        // The made-up phone gets no message, so there is nothing to check or limit.
+        if (! $this->loginCode->isFake($phone)) {
+            if (! $sms->isAvailable()) {
+                $this->fail('phone', __('This login is not available yet. Please try the other one.'));
+            }
 
-        $this->limitMessages($phone, (string) $request->ip());
+            $this->limitMessages($phone, (string) $request->ip());
+        }
 
         try {
             $this->loginCode->send($phone);

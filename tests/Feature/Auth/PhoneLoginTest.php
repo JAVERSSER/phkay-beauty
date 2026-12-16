@@ -3,6 +3,7 @@
 use App\Exceptions\SmsException;
 use App\Models\ProductVariant;
 use App\Models\User;
+use App\Services\LoginCode;
 use App\Services\PhoneNumber;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Client\ConnectionException;
@@ -169,4 +170,26 @@ test('guests return to checkout with their cart', function () {
 
     $this->post(route('phone-login.verify'), ['code' => codeFor('012345678')])
         ->assertRedirect(route('checkout.create'))->assertSessionHas('cart', [$variant->id => 2]);
+});
+
+test('the fake phone logs in with the fixed code and sends no message', function () {
+    config(['services.fake_phone' => ['number' => '+85510000000', 'code' => '123456']]);
+
+    // Asking twice in a row is fine: nothing is sent.
+    foreach (range(1, 2) as $ignored) {
+        $this->post(route('phone-login.store'), ['phone' => '010 000 000'])->assertRedirect(route('phone-login.code'));
+    }
+    $this->post(route('phone-login.verify'), ['code' => '123456'])->assertRedirect(route('dashboard'));
+
+    $this->assertAuthenticated();
+    Http::assertNothingSent();
+});
+
+test('the fake phone gets a real message on the real site', function () {
+    config(['services.fake_phone' => ['number' => '+85510000000', 'code' => '123456']]);
+    app()->detectEnvironment(fn () => 'production');
+
+    app(LoginCode::class)->send('+85510000000');
+
+    Http::assertSentCount(1);
 });

@@ -29,14 +29,26 @@ class LoginCode
         return $this->session->get(self::SESSION_KEY.'.phone');
     }
 
+    /** The made-up phone for trying the login. Never works on the real site. */
+    public function isFake(string $phone): bool
+    {
+        return app()->environment('local', 'testing')
+            && filled(config('services.fake_phone.code'))
+            && $phone === config('services.fake_phone.number');
+    }
+
     public function send(string $phone): void
     {
-        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        if ($this->isFake($phone)) {
+            $code = (string) config('services.fake_phone.code');
+        } else {
+            $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
-        $this->sms->send($phone, sprintf(
-            '%s is your %s login code. It works for %d minutes. Do not share it.',
-            $code, config('app.name'), self::MINUTES,
-        ));
+            $this->sms->send($phone, sprintf(
+                '%s is your %s login code. It works for %d minutes. Do not share it.',
+                $code, config('app.name'), self::MINUTES,
+            ));
+        }
 
         // Only now, so the code before this one keeps working if sending failed.
         $this->forget();
