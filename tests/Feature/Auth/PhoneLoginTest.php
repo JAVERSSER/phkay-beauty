@@ -193,3 +193,14 @@ test('the fake phone gets a real message on the real site', function () {
 
     Http::assertSentCount(1);
 });
+
+test('the reason PlasGate gives is logged without our keys', function () {
+    Exceptions::fake();
+    config(['services.plasgate' => ['url' => 'https://broken.test', 'private_key' => 'my-private', 'secret' => 'my-secret', 'sender' => 'Shop']]);
+    Http::fake(['broken.test/*' => Http::response(['message' => 'Bad sender for my-private my-secret'], 400)]);
+
+    $this->post(route('phone-login.store'), ['phone' => '012345678'])->assertSessionHasErrors('phone');
+
+    Exceptions::assertReported(fn (SmsException $exception) => str_contains($exception->getMessage(), 'Bad sender')
+        && ! str_contains($exception->getMessage(), 'my-private') && ! str_contains($exception->getMessage(), 'my-secret'));
+});

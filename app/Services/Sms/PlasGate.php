@@ -6,6 +6,7 @@ use App\Exceptions\SmsException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 /** Sends text messages to Cambodian phones with PlasGate. */
 class PlasGate
@@ -55,7 +56,14 @@ class PlasGate
         }
 
         if (! $response->successful()) {
-            throw new SmsException("PlasGate answered {$response->status()}.");
+            // The reason is for the log. It must not hold our keys or the login code.
+            $reason = Str::limit(str_replace([
+                config()->string('services.plasgate.private_key'),
+                config()->string('services.plasgate.secret'),
+                $text,
+            ], '[hidden]', $response->body()), 300);
+
+            throw new SmsException("PlasGate answered {$response->status()}: {$reason}");
         }
     }
 }
