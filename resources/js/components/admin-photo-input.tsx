@@ -11,18 +11,27 @@ type Props = {
     id: string;
     label: string;
     value: Photo;
+    /** Goes before the path of a saved photo. */
+    photosUrl: string;
     error?: string;
     onChange: (photo: Photo) => void;
 };
 
-export function AdminPhotoInput({ id, label, value, error, onChange }: Props) {
+export function AdminPhotoInput({
+    id,
+    label,
+    value,
+    photosUrl,
+    error,
+    onChange,
+}: Props) {
     const input = useRef<HTMLInputElement>(null);
     const [problem, setProblem] = useState<string>();
     const [preview, setPreview] = useState<string | null>(null);
 
     useEffect(() => {
         if (!(value instanceof File)) {
-            setPreview(value && `/storage/${value}`);
+            setPreview(value && `${photosUrl}/${value}`);
 
             return;
         }
@@ -31,7 +40,7 @@ export function AdminPhotoInput({ id, label, value, error, onChange }: Props) {
         setPreview(url);
 
         return () => URL.revokeObjectURL(url);
-    }, [value]);
+    }, [value, photosUrl]);
 
     const choose = async (file: File | undefined) => {
         if (!file) {

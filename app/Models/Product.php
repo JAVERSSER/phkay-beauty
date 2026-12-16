@@ -70,15 +70,15 @@ class Product extends Model
     }
 
     /**
-     * Addresses of the photos, the main one first. They have no domain, so they
-     * keep working when the address of the shop changes.
+     * Addresses of the photos, the main one first. Photos on our own disk have no
+     * domain, so they keep working when the address of the shop changes.
      *
      * @return list<string>
      */
     public function photos(): array
     {
         return array_map(
-            fn (string $path): string => "/storage/{$path}",
+            fn (string $path): string => config()->string('filesystems.photos_url')."/{$path}",
             array_values(array_filter([$this->photo, $this->hover_photo])),
         );
     }

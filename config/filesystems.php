@@ -1,6 +1,14 @@
 <?php
 
+// Product photos. On hosts without a permanent disk, like Vercel, they go to Supabase Storage.
+$supabase = rtrim((string) env('SUPABASE_URL'), '/');
+$bucket = (string) env('SUPABASE_BUCKET', 'photos');
+$photosUrl = $supabase === '' ? '/storage' : "{$supabase}/storage/v1/object/public/{$bucket}";
+
 return [
+
+    // Where browsers find the photos, followed by the path of the photo.
+    'photos_url' => $photosUrl,
 
     /*
     |--------------------------------------------------------------------------
@@ -38,7 +46,22 @@ return [
             'report' => false,
         ],
 
-        'public' => [
+        'public' => $supabase !== '' ? [
+            'driver' => 's3',
+            'key' => env('SUPABASE_S3_KEY'),
+            'secret' => env('SUPABASE_S3_SECRET'),
+            'region' => env('SUPABASE_S3_REGION'),
+            'bucket' => $bucket,
+            'url' => $photosUrl,
+            'endpoint' => "{$supabase}/storage/v1/s3",
+            'use_path_style_endpoint' => true,
+            // Amazon's newer checksums are not understood by every other service.
+            'request_checksum_calculation' => 'when_required',
+            'response_checksum_validation' => 'when_required',
+            // Show an error instead of saving a product without its photo.
+            'throw' => true,
+            'report' => false,
+        ] : [
             'driver' => 'local',
             'root' => storage_path('app/public'),
             'url' => rtrim((string) env('APP_URL', 'http://localhost'), '/').'/storage',

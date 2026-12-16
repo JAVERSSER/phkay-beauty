@@ -88,6 +88,7 @@ class ProductController extends Controller
             ] : null,
             'categories' => Category::query()->orderBy('position')->get(['id', 'name']),
             'artworks' => Product::ARTWORKS,
+            'photosUrl' => config('filesystems.photos_url'),
         ]);
     }
 }

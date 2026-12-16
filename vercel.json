@@ -1,0 +1,13 @@
+{
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "regions": ["dub1"],
+    "services": {
+        "app": {
+            "root": ".",
+            "entrypoint": "Dockerfile",
+            "runtime": "container",
+            "command": ["sh", "/app/docker/vercel.sh"]
+        }
+    },
+    "rewrites": [{ "source": "/(.*)", "destination": { "service": "app" } }]
+}

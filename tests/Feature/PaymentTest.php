@@ -333,3 +333,19 @@ test('the simulator does not exist in production', function () {
 
     expect($order->payment->refresh()->paid_at)->toBeNull();
 });
+
+test('the payment check can be called from outside, only with the secret', function () {
+    fakePayWay(['close-transaction' => ['status' => ['code' => '00']], 'check-transaction-2' => checkAnswer(7)]);
+    $order = unpaidOrder();
+    $order->payment->update(['expires_at' => now()->subMinute()]);
+
+    // Not even an empty secret works while none is set.
+    $this->withToken('')->postJson(route('cron.payments'))->assertNotFound();
+
+    config(['services.cron.secret' => 'right']);
+    $this->withToken('wrong')->postJson(route('cron.payments'))->assertNotFound();
+    expect($order->refresh()->status)->toBe(OrderStatus::Pending);
+
+    $this->withToken('right')->postJson(route('cron.payments'))->assertOk();
+    expect($order->refresh()->status)->toBe(OrderStatus::Cancelled);
+});

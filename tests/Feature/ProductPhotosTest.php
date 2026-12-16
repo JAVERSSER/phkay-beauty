@@ -71,3 +71,13 @@ test('a product that cannot be saved leaves no files behind', function () {
     expect(Storage::disk('public')->allFiles())->toBe([])
         ->and(Product::sole()->photo)->toBeNull();
 });
+
+test('photos on Supabase are shown from its address', function () {
+    config(['filesystems.photos_url' => 'https://shop.supabase.co/storage/v1/object/public/photos']);
+    $this->product->update(['photo' => 'products/a.jpg']);
+
+    $this->get(route('home'))->assertInertia(fn (Assert $page) => $page
+        ->where('newest.0.photos', ['https://shop.supabase.co/storage/v1/object/public/photos/products/a.jpg']));
+    $this->get(route('admin.products.edit', $this->product))->assertInertia(fn (Assert $page) => $page
+        ->where('photosUrl', 'https://shop.supabase.co/storage/v1/object/public/photos'));
+});

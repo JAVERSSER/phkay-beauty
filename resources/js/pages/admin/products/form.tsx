@@ -39,6 +39,7 @@ type Props = {
     product: Product | null;
     categories: { id: number; name: string }[];
     artworks: Artwork[];
+    photosUrl: string;
 };
 
 type Option = {
@@ -70,7 +71,12 @@ const newOption = (): Option => ({
 const selectClass =
     'h-9 w-full rounded-md border bg-background px-2 text-sm capitalize';
 
-export default function ProductForm({ product, categories, artworks }: Props) {
+export default function ProductForm({
+    product,
+    categories,
+    artworks,
+    photosUrl,
+}: Props) {
     const form = useForm({
         category_id: product?.category_id ?? categories[0]?.id ?? 0,
         name: product?.name ?? '',
@@ -219,6 +225,7 @@ export default function ProductForm({ product, categories, artworks }: Props) {
                             id="photo"
                             label="Photo"
                             value={data.photo}
+                            photosUrl={photosUrl}
                             error={errors.photo}
                             onChange={(photo) => setData('photo', photo)}
                         />
@@ -226,6 +233,7 @@ export default function ProductForm({ product, categories, artworks }: Props) {
                             id="hover_photo"
                             label="Second photo"
                             value={data.hover_photo}
+                            photosUrl={photosUrl}
                             error={errors.hover_photo}
                             onChange={(photo) => setData('hover_photo', photo)}
                         />

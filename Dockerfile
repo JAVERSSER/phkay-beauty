@@ -1,8 +1,8 @@
-# The production image, used by Railway (see railway.json).
-# One container runs the web server and the payment scheduler.
+# The production image, used by Railway (see railway.json) and Vercel (see vercel.json).
+# On Railway one container runs the web server and the payment scheduler.
 
 FROM dunglas/frankenphp:1-php8.4 AS base
-RUN install-php-extensions pdo_mysql pcntl opcache intl
+RUN install-php-extensions pdo_mysql pdo_pgsql pcntl opcache intl
 WORKDIR /app
 
 FROM base AS build
@@ -32,10 +32,12 @@ RUN npm run build && rm -rf node_modules
 FROM base
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 COPY --from=build /app /app
+# These do not depend on variables, so they can be made now.
+RUN php artisan route:cache && php artisan view:cache
 
 # Safe defaults. Variables set in Railway win over these.
-# TRUSTED_PROXIES=* because visitors only reach the container through Railway's
-# HTTPS proxy. Without it, links use http and browsers block the CSS and JavaScript.
+# TRUSTED_PROXIES=* because visitors only reach the container through the HTTPS
+# proxy of Railway or Vercel. Without it, links use http and browsers block the CSS and JavaScript.
 ENV APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \

@@ -34,6 +34,11 @@ return [
         'simulate' => (bool) env('PAYWAY_SIMULATE', false),
     ],
 
+    // Protects /cron/payments, for hosts where the scheduler cannot keep running.
+    'cron' => [
+        'secret' => env('CRON_SECRET'),
+    ],
+
     // Customer login. Make the keys at https://console.cloud.google.com/apis/credentials
     // and allow the redirect address: your site followed by /auth/google/callback
     'google' => [

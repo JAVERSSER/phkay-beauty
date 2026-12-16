@@ -11,6 +11,7 @@ use App\Http\Controllers\PhoneLoginController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RoutineController;
+use App\Http\Controllers\SettlePaymentsController;
 use App\Http\Controllers\SocialLoginController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -59,6 +60,9 @@ Route::middleware('auth')->group(function () {
 
 // Called by PayWay's server, which has no session or CSRF token.
 Route::post('payway/callback', [PaymentController::class, 'callback'])->withoutMiddleware('web')->middleware('throttle:60,1')->name('payway.callback');
+
+// Called every minute from outside on hosts without a scheduler, like Vercel.
+Route::post('cron/payments', SettlePaymentsController::class)->withoutMiddleware('web')->middleware('throttle:60,1')->name('cron.payments');
 
 Route::middleware('signed')->group(function () {
     Route::get('payway/simulator/{payment:tran_id}', [PaymentController::class, 'simulator'])->name('payway.simulator');
