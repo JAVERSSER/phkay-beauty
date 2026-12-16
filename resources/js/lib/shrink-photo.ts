@@ -4,9 +4,12 @@ const MAX_SIDE = 1200;
  * Make a photo small enough to upload and to load fast in the shop. Photos from
  * a phone are often bigger than the server accepts.
  */
-export async function shrinkPhoto(file: File): Promise<File> {
+export async function shrinkPhoto(
+    file: File,
+    maxSide = MAX_SIDE,
+): Promise<File> {
     const image = await createImageBitmap(file);
-    const scale = Math.min(1, MAX_SIDE / Math.max(image.width, image.height));
+    const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(image.width * scale);
     canvas.height = Math.round(image.height * scale);

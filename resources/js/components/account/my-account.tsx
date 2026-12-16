@@ -1,19 +1,11 @@
 import { Link, router } from '@inertiajs/react';
-import {
-    Check,
-    ChevronLeft,
-    Copy,
-    Lock,
-    LogOut,
-    UserRound,
-} from 'lucide-react';
+import { Check, ChevronLeft, Copy, Lock, LogOut } from 'lucide-react';
 import type { ReactNode } from 'react';
 import EditProfile from '@/components/account/edit-profile';
+import ProfilePhoto from '@/components/account/profile-photo';
 import LanguageSwitcher from '@/components/language-switcher';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { useClipboard } from '@/hooks/use-clipboard';
-import { useInitials } from '@/hooks/use-initials';
 import { useTranslation } from '@/hooks/use-translation';
 import { formatDay, formatMonth } from '@/lib/date';
 import type { TranslationKey } from '@/lib/translate';
@@ -110,16 +102,17 @@ function CopyButton({ text }: { text: string }) {
 export default function MyAccount({
     user,
     status,
+    hasPhoto,
     genders,
     provinces,
 }: {
     user: User;
     status?: string;
+    hasPhoto: boolean;
     genders: TranslationKey[];
     provinces: TranslationKey[];
 }) {
     const { t, locale } = useTranslation();
-    const getInitials = useInitials();
     const city = user.city ? t(user.city as TranslationKey) : null;
 
     return (
@@ -137,25 +130,7 @@ export default function MyAccount({
 
             <div className="mt-6 grid gap-10 md:grid-cols-[15rem_1fr]">
                 <div className="flex flex-col items-center gap-4 self-start text-center">
-                    <Avatar className="size-28 border-4 border-background shadow-md ring-1 ring-border">
-                        {/* From Telegram or Google. Without one, the initials are shown. */}
-                        <AvatarImage
-                            src={user.avatar ?? undefined}
-                            alt=""
-                            referrerPolicy="no-referrer"
-                            className="object-cover"
-                        />
-                        <AvatarFallback
-                            className="text-3xl font-medium"
-                            aria-hidden="true"
-                        >
-                            {user.name === user.phone ? (
-                                <UserRound className="size-10" />
-                            ) : (
-                                getInitials(user.name)
-                            )}
-                        </AvatarFallback>
-                    </Avatar>
+                    <ProfilePhoto user={user} hasPhoto={hasPhoto} />
                     <p className="max-w-full text-xl font-semibold wrap-anywhere">
                         {user.name}
                     </p>

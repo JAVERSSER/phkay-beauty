@@ -184,3 +184,10 @@ test('bad product data is refused', function () {
     $this->put(route('admin.products.update', $product), productForm(['id' => $other->id, 'sku' => 'X']))
         ->assertSessionHasErrors('variants.0.id');
 });
+
+test('the home page of the separate admin site is the admin', function () {
+    config(['shop.admin_site' => true]);
+
+    $this->get('/')->assertRedirect(route('admin.home'));
+    $this->get('/admin')->assertRedirect(route('admin.login'));
+});

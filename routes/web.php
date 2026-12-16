@@ -82,7 +82,8 @@ Route::get('admin/login', fn (Request $request) => Inertia::render('auth/login',
 ]))->middleware('guest')->name('admin.login');
 
 Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::redirect('/', '/admin/orders')->name('home');
+    Route::get('/', Admin\DashboardController::class)->name('home');
+    Route::resource('expenses', Admin\ExpenseController::class)->only(['index', 'store', 'destroy']);
     Route::resource('orders', Admin\OrderController::class)->only(['index', 'show', 'update']);
     Route::patch('orders/{order}/tracking', Admin\OrderTrackingController::class)->name('orders.tracking');
     Route::resource('reviews', Admin\ReviewController::class)->only(['index', 'destroy']);

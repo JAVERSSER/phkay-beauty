@@ -21,4 +21,8 @@ return [
     // a student project. Turn it on only when real products are on sale.
     'official' => (bool) env('SHOP_OFFICIAL', false),
 
+    // Only on for the separate admin site that "composer dev" starts. Its home
+    // page is the admin and not the shop.
+    'admin_site' => (bool) env('SHOP_ADMIN_SITE', false),
+
 ];

@@ -22,9 +22,9 @@ export function NavMain({ label, items }: { label: string; items: NavItem[] }) {
                         <SidebarMenuButton
                             asChild
                             isActive={
-                                // Every address starts with "/", so the home
-                                // link must match exactly.
-                                toUrl(item.href) === '/'
+                                // Every admin address starts with "/admin", so
+                                // the dashboard link must match exactly.
+                                toUrl(item.href) === '/admin'
                                     ? isCurrentUrl(item.href)
                                     : isCurrentOrParentUrl(item.href)
                             }

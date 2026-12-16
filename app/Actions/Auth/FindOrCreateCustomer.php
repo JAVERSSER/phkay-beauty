@@ -83,10 +83,13 @@ class FindOrCreateCustomer
         }
     }
 
-    /** At every login, because the address changes when they choose another picture. */
+    /**
+     * At every login, because the address changes when they choose another picture.
+     * A photo they uploaded here stays.
+     */
     private function savePicture(User $user, ?string $url): void
     {
-        if ($url !== null && Str::isUrl($url, ['https']) && strlen($url) <= 2000) {
+        if ($user->uploadedPhoto() === null && $url !== null && Str::isUrl($url, ['https']) && strlen($url) <= 2000) {
             $user->forceFill(['avatar' => $url])->save();
         }
     }

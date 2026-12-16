@@ -1,6 +1,7 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import MyAccount from '@/components/account/my-account';
+import ProfilePhoto from '@/components/account/profile-photo';
 import DeleteUser from '@/components/delete-user';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -20,10 +21,12 @@ type PageProps = {
 
 export default function Profile({
     status,
+    hasPhoto,
     genders,
     provinces,
 }: {
     status?: string;
+    hasPhoto: boolean;
     genders: TranslationKey[];
     provinces: TranslationKey[];
 }) {
@@ -37,6 +40,7 @@ export default function Profile({
                 <MyAccount
                     user={user}
                     status={status}
+                    hasPhoto={hasPhoto}
                     genders={genders}
                     provinces={provinces}
                 />
@@ -56,6 +60,10 @@ export default function Profile({
                     title={t('Personal details')}
                     description={t('Update your name and email address')}
                 />
+
+                <div className="flex flex-col items-start">
+                    <ProfilePhoto user={user} hasPhoto={hasPhoto} />
+                </div>
 
                 <Form
                     {...ProfileController.update.form()}

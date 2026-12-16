@@ -10,11 +10,13 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -74,6 +76,36 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'locale' => Locale::class,
             'two_factor_confirmed_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::deleted(function (User $user): void {
+            if (($photo = $user->uploadedPhoto()) !== null) {
+                Storage::disk('public')->delete($photo);
+            }
+        });
+    }
+
+    /**
+     * The address of the picture. Saved is either a link from Google or Telegram,
+     * or the path of a photo they uploaded.
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function avatar(): Attribute
+    {
+        return Attribute::get(fn (): ?string => ($photo = $this->uploadedPhoto()) !== null
+            ? config()->string('filesystems.photos_url').'/'.$photo
+            : ($this->attributes['avatar'] ?? null));
+    }
+
+    /** The path of their own photo on the public disk. */
+    public function uploadedPhoto(): ?string
+    {
+        $avatar = $this->attributes['avatar'] ?? null;
+
+        return is_string($avatar) && str_starts_with($avatar, 'avatars/') ? $avatar : null;
     }
 
     /** @return HasMany<Order, $this> */

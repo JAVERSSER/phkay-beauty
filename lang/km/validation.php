@@ -6,11 +6,14 @@ return [
     'current_password' => 'ពាក្យសម្ងាត់មិនត្រឹមត្រូវទេ។',
     'email' => ':attributeត្រូវតែជាអាសយដ្ឋានអ៊ីមែលត្រឹមត្រូវ។',
     'enum' => ':attributeដែលបានជ្រើសរើសមិនត្រឹមត្រូវទេ។',
+    'image' => ':attributeត្រូវតែជារូបភាព។',
     'integer' => ':attributeត្រូវតែជាចំនួនគត់។',
     'max' => [
+        'file' => ':attributeមិនអាចធំជាង :max គីឡូបៃទេ។',
         'numeric' => ':attributeមិនអាចលើសពី :max ទេ។',
         'string' => ':attributeមិនអាចលើសពី :max តួអក្សរទេ។',
     ],
+    'mimes' => ':attributeត្រូវតែជាប្រភេទ៖ :values។',
     'min' => [
         'numeric' => ':attributeត្រូវមានយ៉ាងតិច :min។',
         'string' => ':attributeត្រូវមានយ៉ាងតិច :min តួអក្សរ។',
@@ -25,6 +28,7 @@ return [
     'required' => 'សូមបំពេញ:attribute។',
     'required_with' => 'សូមបំពេញ:attribute។',
     'string' => ':attributeត្រូវតែជាអក្សរ។',
+    'uploaded' => 'មិនអាចបញ្ចូល:attributeបានទេ។',
     'unique' => ':attributeនេះមានគេប្រើរួចហើយ។',
 
     'attributes' => [
@@ -41,6 +45,7 @@ return [
         'note' => 'កំណត់ចំណាំ',
         'password' => 'ពាក្យសម្ងាត់',
         'phone' => 'លេខទូរស័ព្ទ',
+        'photo' => 'រូបថត',
         'quantity' => 'ចំនួន',
     ],
 ];
