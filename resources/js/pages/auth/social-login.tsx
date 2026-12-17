@@ -1,10 +1,14 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
+import { useState } from 'react';
+import type { MouseEvent } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import InputError from '@/components/input-error';
+import OpenInBrowser from '@/components/open-in-browser';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { isInAppBrowser, isPhone } from '@/lib/browser';
 import { home, privacy, terms } from '@/routes';
 import { store } from '@/routes/phone-login';
 import { redirect } from '@/routes/social-login';
@@ -52,6 +56,23 @@ const providers = [
 /** The same page logs customers in and gives new ones an account. */
 export default function SocialLogin() {
     const { name, errors } = usePage().props;
+    const [needsBrowser, setNeedsBrowser] = useState(false);
+
+    function leave(
+        event: MouseEvent<HTMLAnchorElement>,
+        id: (typeof providers)[number]['id'],
+    ) {
+        if (id === 'google' && isInAppBrowser()) {
+            event.preventDefault();
+            setNeedsBrowser(true);
+        }
+
+        // Some phone browsers tell the server they are a computer.
+        if (id === 'telegram' && isPhone()) {
+            event.preventDefault();
+            window.location.assign(redirect.url(id, { query: { phone: 1 } }));
+        }
+    }
 
     return (
         <main className="flex min-h-svh flex-col items-center justify-center gap-8 bg-muted p-6">
@@ -109,12 +130,16 @@ export default function SocialLogin() {
                             asChild
                         >
                             {/* Not an Inertia link: this leaves the shop. */}
-                            <a href={redirect.url(id)}>
+                            <a
+                                href={redirect.url(id)}
+                                onClick={(event) => leave(event, id)}
+                            >
                                 <Icon />
                                 {label}
                             </a>
                         </Button>
                     ))}
+                    {needsBrowser && <OpenInBrowser />}
                 </div>
 
                 <InputError

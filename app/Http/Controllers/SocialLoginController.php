@@ -26,7 +26,9 @@ class SocialLoginController extends Controller
         $shop = config()->string('app.url');
 
         if ($request->getHttpHost() !== Request::create($shop)->getHttpHost() && ! $request->has('moved')) {
-            return redirect()->away(rtrim($shop, '/').route('social-login.redirect', [$provider, 'moved' => 1], absolute: false));
+            return redirect()->away(rtrim($shop, '/').route('social-login.redirect', [
+                $provider, 'moved' => 1, ...($request->boolean('phone') ? ['phone' => 1] : []),
+            ], absolute: false));
         }
 
         // Telegram's own page cannot always open the app on a phone.

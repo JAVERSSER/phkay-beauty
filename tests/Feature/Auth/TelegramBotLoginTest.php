@@ -58,6 +58,16 @@ test('only phones use the bot, and only when it is set up', function () {
     expect($location(IPHONE))->toStartWith('https://oauth.telegram.org/');
 });
 
+test('a phone whose browser says it is a computer uses the bot too', function () {
+    config(['app.url' => 'https://shop.test']);
+    $computer = ['User-Agent' => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/18.0 Safari/605.1.15'];
+
+    $this->get('https://www.shop.test/auth/telegram/redirect?phone=1', $computer)
+        ->assertRedirect('https://shop.test/auth/telegram/redirect?moved=1&phone=1');
+    $this->get('https://shop.test/auth/telegram/redirect?moved=1&phone=1', $computer)
+        ->assertRedirect('https://shop.test/login/telegram');
+});
+
 test('a new customer gets an account and the next login finds it again', function () {
     $code = botCode(startOnPhone());
     $this->post(route('telegram-login.verify'), ['code' => $code])->assertRedirect(route('dashboard'));

@@ -36,7 +36,9 @@ class BotLogin
     public function suits(Request $request): bool
     {
         return $this->isConfigured()
-            && preg_match('/iPhone|iPad|iPod|Android/i', (string) $request->userAgent()) === 1;
+            // The login page adds "phone", because some phone browsers say they are a computer.
+            && ($request->boolean('phone')
+                || preg_match('/iPhone|iPad|iPod|Android/i', (string) $request->userAgent()) === 1);
     }
 
     /** Begin a login that only this browser can finish. */
