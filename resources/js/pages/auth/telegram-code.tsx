@@ -14,7 +14,7 @@ export default function TelegramCode({ url }: { url: string }) {
 
     setLayoutProps({
         title: 'Continue with Telegram',
-        description: `Open Telegram and press Start. You get a ${CODE_LENGTH}-digit code to type here.`,
+        description: `Open Telegram and press Start. Copy the ${CODE_LENGTH}-digit code you get, then come back and press Paste code.`,
     });
 
     return (

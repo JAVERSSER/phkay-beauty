@@ -1,6 +1,7 @@
 import type { FormComponentRef } from '@inertiajs/core';
 import { Form } from '@inertiajs/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
+import { ClipboardPaste } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,7 @@ export default function LoginCodeForm({
     autoFocus?: boolean;
 }) {
     const [code, setCode] = useState('');
+    const [pasteError, setPasteError] = useState('');
     const form = useRef<FormComponentRef>(null);
     const lastTried = useRef('');
 
@@ -60,6 +62,28 @@ export default function LoginCodeForm({
         return () => window.removeEventListener('focus', readCopiedCode);
     }, []);
 
+    /** The browser may ask first: an iPhone shows its own small Paste button. */
+    async function pasteCode() {
+        setPasteError('');
+
+        try {
+            const text = await navigator.clipboard.readText();
+            // Also finds the code when the whole message was copied.
+            const copied = text.match(/(?:^|\D)(\d{6})(?!\d)/)?.[1];
+
+            if (copied) {
+                setCode(copied);
+            } else {
+                setPasteError(
+                    'No code found. Copy the code in Telegram first.',
+                );
+            }
+        } catch {
+            // Not allowed by the customer, or not possible inside some apps.
+            setPasteError('We could not paste the code. Please type it here.');
+        }
+    }
+
     function signIn(complete: string) {
         lastTried.current = complete;
         form.current?.submit();
@@ -79,7 +103,10 @@ export default function LoginCodeForm({
                         <InputOTP
                             name="code"
                             value={code}
-                            onChange={setCode}
+                            onChange={(value) => {
+                                setCode(value);
+                                setPasteError('');
+                            }}
                             onComplete={signIn}
                             pasteTransformer={(text) => text.replace(/\D/g, '')}
                             aria-label="Login code"
@@ -102,8 +129,22 @@ export default function LoginCodeForm({
                                 )}
                             </InputOTPGroup>
                         </InputOTP>
-                        <InputError role="alert" message={errors.code} />
+                        <InputError
+                            role="alert"
+                            message={pasteError || errors.code}
+                        />
                     </div>
+
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="h-12 w-full"
+                        disabled={processing}
+                        onClick={pasteCode}
+                    >
+                        <ClipboardPaste />
+                        Paste code
+                    </Button>
 
                     <Button className="w-full" disabled={processing}>
                         {processing && <Spinner />}
