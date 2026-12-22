@@ -28,8 +28,9 @@ class AuthenticationTest extends TestCase
             'password' => 'password',
         ]);
 
-        $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $this->assertAuthenticated('admin');
+        $this->assertGuest('web');
+        $response->assertRedirect(route('admin.home', absolute: false));
     }
 
     public function test_users_with_two_factor_enabled_are_redirected_to_two_factor_challenge()
@@ -43,7 +44,7 @@ class AuthenticationTest extends TestCase
 
         $user = User::factory()->admin()->withTwoFactor()->create();
 
-        $response = $this->post(route('login'), [
+        $response = $this->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'password',
         ]);
@@ -86,11 +87,11 @@ class AuthenticationTest extends TestCase
     {
         $user = User::factory()->admin()->create();
 
-        $response = $this->actingAs($user)->post(route('logout'));
+        $response = $this->actingAs($user)->post(route('admin.logout'));
 
-        $response->assertRedirect(route('home'));
+        $response->assertRedirect(route('admin.login'));
 
-        $this->assertGuest();
+        $this->assertGuest('admin');
     }
 
     public function test_users_are_rate_limited()

@@ -8,12 +8,13 @@ use App\Exceptions\PayWayException;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\PayWay\PayWay;
+use App\Services\Telegram\AdminAlerts;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class SettlePayment
 {
-    public function __construct(private PayWay $payWay, private ChangeOrderStatus $changeStatus) {}
+    public function __construct(private PayWay $payWay, private ChangeOrderStatus $changeStatus, private AdminAlerts $alerts) {}
 
     /**
      * Bring an unpaid order up to date with ABA PayWay: mark it as paid
@@ -74,10 +75,13 @@ class SettlePayment
             // Paid means the shop can start packing, so nobody has to confirm it.
             if ($paid === 1 && $order->status === OrderStatus::Pending) {
                 $this->changeStatus->handle($order, OrderStatus::Confirmed);
+                // Only once saved: the transaction may still be undone and tried again.
+                DB::afterCommit(fn () => $this->alerts->newOrder($order));
             }
 
             if ($paid === 1 && $order->status === OrderStatus::Cancelled) {
                 Log::critical("Order {$order->id} was paid after it was cancelled. Refund PayWay payment {$payment->tran_id}.");
+                DB::afterCommit(fn () => $this->alerts->paidAfterCancel($order, $payment->tran_id));
             }
         }, attempts: 3);
     }

@@ -53,7 +53,15 @@ test('only admins can use the admin pages', function () {
         $this->{$method}($url)->assertRedirect(route('admin.login'));
     }
 
+    // A customer logged in to the shop is a guest in the admin, which has its own login...
     $this->actingAs(User::factory()->create());
+
+    foreach ($requests as [$method, $url]) {
+        $this->{$method}($url)->assertRedirect(route('admin.login'));
+    }
+
+    // ...and is refused even when logged in there.
+    $this->actingAs(User::factory()->create(), 'admin');
 
     foreach ($requests as [$method, $url]) {
         $this->{$method}($url)->assertForbidden();
@@ -62,8 +70,7 @@ test('only admins can use the admin pages', function () {
 
 test('after login, admins go to the admin pages and customers to their orders', function () {
     $this->post(route('login.store'), ['email' => admin()->email, 'password' => 'password'])
-        ->assertRedirect(route('dashboard', absolute: false));
-    $this->get(route('dashboard'))->assertRedirect(route('admin.home'));
+        ->assertRedirect(route('admin.home', absolute: false));
 
     $this->actingAs(User::factory()->create())
         ->get(route('dashboard'))->assertRedirect(route('orders.index'));

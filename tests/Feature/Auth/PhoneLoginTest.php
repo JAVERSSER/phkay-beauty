@@ -158,12 +158,12 @@ test('without a token phone login is closed, except on a developer computer', fu
     Http::assertNothingSent();
 });
 
-test('an account with an authenticator app still needs that step', function () {
-    $user = User::factory()->withTwoFactor()->create(['phone' => '+85512345678']);
+test('an admin account logs in to the shop only, not to the admin', function () {
+    $user = User::factory()->admin()->withTwoFactor()->create(['phone' => '+85512345678']);
 
-    $this->post(route('phone-login.verify'), ['code' => codeFor('012345678')])
-        ->assertRedirect(route('two-factor.login'))->assertSessionHas('login.id', $user->id);
-    $this->assertGuest();
+    $this->post(route('phone-login.verify'), ['code' => codeFor('012345678')])->assertRedirect(route('dashboard'));
+    $this->assertAuthenticatedAs($user, 'web');
+    $this->assertGuest('admin');
 });
 
 test('guests return to checkout with their cart', function () {

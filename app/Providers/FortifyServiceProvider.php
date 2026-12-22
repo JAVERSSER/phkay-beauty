@@ -54,7 +54,10 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureViews(): void
     {
-        Fortify::loginView(fn () => Inertia::render('auth/social-login'));
+        // Fortify's login is the admin login. routes/web.php has the page itself.
+        Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
+            'status' => $request->session()->get('status'),
+        ]));
 
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/reset-password', [
             'email' => $request->email,

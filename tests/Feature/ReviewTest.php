@@ -75,7 +75,8 @@ test('admins can read and delete reviews, customers cannot', function () {
     $product = delivered($user = User::factory()->create());
     $review = Review::create(['product_id' => $product->id, 'user_id' => $user->id, 'rating' => 1, 'comment' => 'Spam']);
 
-    $this->actingAs($user)->delete(route('admin.reviews.destroy', $review))->assertForbidden();
+    $this->actingAs($user)->delete(route('admin.reviews.destroy', $review))->assertRedirect(route('admin.login'));
+    $this->actingAs($user, 'admin')->delete(route('admin.reviews.destroy', $review))->assertForbidden();
     $this->actingAs(User::factory()->admin()->create());
     $this->get(route('admin.reviews.index'))->assertInertia(fn (Assert $page) => $page
         ->component('admin/reviews/index')->where('reviews.data.0.comment', 'Spam'));

@@ -28,12 +28,15 @@ export default function AdminProducts({
     products,
     q,
     low,
+    category,
     lowStock,
 }: {
     products: Paginated<Row>;
     q: string;
     /** Only products with low stock are listed. */
     low: boolean;
+    /** Only the products of this category are listed. */
+    category: { id: number; name: string } | null;
     lowStock: number;
 }) {
     return (
@@ -60,7 +63,22 @@ export default function AdminProducts({
                 <LowStockAlert count={lowStock} />
             )}
 
+            {category && (
+                <p className="mt-4 text-sm">
+                    Only products in {category.name}.{' '}
+                    <Link
+                        href={index()}
+                        className="font-medium underline underline-offset-4"
+                    >
+                        Show all products
+                    </Link>
+                </p>
+            )}
+
             <Form {...index.form()} role="search" className="mt-4 flex gap-2">
+                {category && (
+                    <input type="hidden" name="category" value={category.id} />
+                )}
                 <Input
                     key={q}
                     type="search"

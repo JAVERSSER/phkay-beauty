@@ -9,8 +9,9 @@ import {
 import { UserInfo } from '@/components/user-info';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { clearCheckoutDraft } from '@/lib/checkout-draft';
-import { logout } from '@/routes';
-import { edit } from '@/routes/profile';
+// The admin's menu: its own login, so its own settings and logout.
+import { logout } from '@/routes/admin';
+import { edit } from '@/routes/admin/profile';
 import type { User } from '@/types';
 import { useTranslation } from '@/hooks/use-translation';
 

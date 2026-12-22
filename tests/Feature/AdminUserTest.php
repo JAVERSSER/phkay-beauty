@@ -106,6 +106,6 @@ test('a blocked admin cannot get back in with their password', function () {
     auth()->logout();
 
     $this->post(route('login.store'), ['email' => $blocked->email, 'password' => 'password']);
-    $this->get(route('admin.orders.index'))->assertRedirect(route('login'));
-    $this->assertGuest();
+    $this->get(route('admin.orders.index'))->assertRedirect(route('admin.login'));
+    $this->assertGuest('admin');
 });

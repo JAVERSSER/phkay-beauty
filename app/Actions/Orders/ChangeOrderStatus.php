@@ -32,6 +32,7 @@ class ChangeOrderStatus
             }
 
             $current->update(['status' => $status]);
+            $current->updates()->create(['status' => $status]);
 
             if ($status === OrderStatus::Cancelled) {
                 foreach ($current->items()->orderBy('product_variant_id')->get() as $item) {

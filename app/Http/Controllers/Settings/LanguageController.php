@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Enums\Locale;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\UseAdminSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -22,6 +23,6 @@ class LanguageController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Language updated.')]);
 
-        return to_route('profile.edit');
+        return to_route(UseAdminSession::route($request, 'profile.edit'));
     }
 }

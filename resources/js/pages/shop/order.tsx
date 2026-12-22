@@ -11,13 +11,14 @@ import { formatDate } from '@/lib/date';
 import { index as orders, receipt } from '@/routes/orders';
 import { index, show as product } from '@/routes/products';
 import { useTranslation } from '@/hooks/use-translation';
-import type { Order as OrderData, Payment } from '@/types';
+import type { Order as OrderData, OrderUpdate, Payment } from '@/types';
 
 type Props = {
     order: OrderData;
     payment: Payment | null;
     qr: string | null;
     canCancel: boolean;
+    timeline: OrderUpdate[];
     /** Products of a delivered order without a review by this customer. */
     toReview: { name: string; slug: string }[];
 };
@@ -27,6 +28,7 @@ export default function Order({
     payment,
     qr,
     canCancel,
+    timeline,
     toReview,
 }: Props) {
     const { t, locale } = useTranslation();
@@ -99,7 +101,11 @@ export default function Order({
             {canCancel && <CancelOrder orderId={order.id} />}
 
             {!awaitsPayment && order.status !== 'cancelled' && (
-                <OrderTracker order={order} paid={payment?.paid_at != null} />
+                <OrderTracker
+                    order={order}
+                    paid={payment?.paid_at != null}
+                    timeline={timeline}
+                />
             )}
 
             {toReview.length > 0 && (

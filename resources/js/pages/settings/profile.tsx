@@ -1,5 +1,4 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
-import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import MyAccount from '@/components/account/my-account';
 import ProfilePhoto from '@/components/account/profile-photo';
 import DeleteUser from '@/components/delete-user';
@@ -11,11 +10,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useTranslation } from '@/hooks/use-translation';
 import type { TranslationKey } from '@/lib/translate';
-import { edit } from '@/routes/profile';
-import { send } from '@/routes/verification';
+// The page below MyAccount is the admin's, under /admin.
+import { edit, update } from '@/routes/admin/profile';
+import { send } from '@/routes/admin/verification';
 import type { Auth } from '@/types';
 
 type PageProps = {
+    adminArea: boolean;
     auth: Auth;
 };
 
@@ -31,9 +32,12 @@ export default function Profile({
     provinces: TranslationKey[];
 }) {
     const { t } = useTranslation();
-    const { user } = usePage<PageProps>().props.auth;
+    const { adminArea, auth } = usePage<PageProps>().props;
+    const { user } = auth;
 
-    if (!user.is_admin) {
+    // The admin and the shop have separate logins: in the shop, an admin account
+    // is a customer too.
+    if (!adminArea) {
         return (
             <>
                 <Head title={t('My account')} />
@@ -66,7 +70,7 @@ export default function Profile({
                 </div>
 
                 <Form
-                    {...ProfileController.update.form()}
+                    {...update.form()}
                     options={{
                         preserveScroll: true,
                     }}

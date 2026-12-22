@@ -12,8 +12,8 @@ class DashboardTest extends TestCase
 
     public function test_guests_are_redirected_to_the_login_page()
     {
-        $response = $this->get(route('dashboard'));
-        $response->assertRedirect(route('login'));
+        $this->get(route('dashboard'))->assertRedirect('/orders');
+        $this->get('/orders')->assertRedirect(route('login'));
     }
 
     public function test_authenticated_users_are_sent_to_their_orders()

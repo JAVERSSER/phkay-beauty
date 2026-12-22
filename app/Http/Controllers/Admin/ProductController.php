@@ -21,11 +21,14 @@ class ProductController extends Controller
         $search = is_string($value) ? mb_substr(trim($value), 0, 100) : '';
 
         $low = $request->boolean('low');
+        // From the categories page.
+        $category = Category::query()->find($request->integer('category') ?: null, ['id', 'name']);
 
         $products = Product::query()
             ->with('category:id,name')
             ->withSum('variants', 'stock')
             ->when($search !== '', fn ($query) => $query->search($search))
+            ->when($category, fn ($query) => $query->where('category_id', $category->id))
             ->with(['variants' => fn ($query) => $query
                 ->where('stock', '<=', config()->integer('shop.low_stock'))
                 ->orderBy('id')])
@@ -45,6 +48,7 @@ class ProductController extends Controller
             ]),
             'q' => $search,
             'low' => $low,
+            'category' => $category,
             'lowStock' => ProductVariant::query()->low()->count(),
         ]);
     }

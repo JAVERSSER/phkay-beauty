@@ -57,6 +57,7 @@ class OrderController extends Controller
             'order' => $order->only(['id', 'status', 'total', 'delivery_fee', 'name', 'phone', 'address', 'city', 'note', 'delivery_company', 'tracking_number', 'items', 'created_at']),
             'toReview' => $order->status === OrderStatus::Delivered ? $this->toReview($order) : [],
             'canCancel' => $order->customerCanCancel(),
+            'timeline' => $order->timeline(),
             'payment' => $payment?->only(['paid_at', 'expires_at', 'deeplink']),
             // Only sent once: the reloads while waiting ask for the rest.
             'qr' => fn () => $payment?->qr !== null && $order->awaitsPayment() ? QrCode::svg($payment->qr) : null,

@@ -8,7 +8,6 @@ import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import ShopLayout from '@/layouts/shop-layout';
-import type { Auth } from '@/types';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -18,15 +17,15 @@ void createInertiaApp({
         switch (true) {
             case name.startsWith('shop/'):
                 return ShopLayout;
+            case name === 'admin/orders/slip':
+                return null; // A sheet of paper for the parcel.
             case name === 'auth/social-login':
                 return null; // Has its own full page design.
             case name.startsWith('auth/'):
                 return AuthLayout;
             case name.startsWith('settings/'):
                 return [
-                    (page.props.auth as Auth).user.is_admin
-                        ? AppLayout
-                        : ShopLayout,
+                    page.props.adminArea ? AppLayout : ShopLayout,
                     SettingsLayout,
                 ];
             default:

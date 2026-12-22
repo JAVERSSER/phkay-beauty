@@ -23,7 +23,7 @@ class TwoFactorChallengeTest extends TestCase
     {
         $response = $this->get(route('two-factor.login'));
 
-        $response->assertRedirect(route('login'));
+        $response->assertRedirect(route('admin.login'));
     }
 
     public function test_two_factor_challenge_can_be_rendered(): void
@@ -35,7 +35,7 @@ class TwoFactorChallengeTest extends TestCase
 
         $user = User::factory()->admin()->withTwoFactor()->create();
 
-        $this->post(route('login'), [
+        $this->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'password',
         ]);

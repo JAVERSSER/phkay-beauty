@@ -7,19 +7,11 @@ use Illuminate\Auth\Events\Verified;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\URL;
-use Laravel\Fortify\Features;
 use Tests\TestCase;
 
 class EmailVerificationTest extends TestCase
 {
     use RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        $this->skipUnlessFortifyHas(Features::emailVerification());
-    }
 
     public function test_email_verification_screen_can_be_rendered()
     {
@@ -32,11 +24,13 @@ class EmailVerificationTest extends TestCase
 
     public function test_unverified_users_are_redirected_to_the_email_verification_prompt(): void
     {
-        $user = User::factory()->unverified()->create();
+        $user = User::factory()->admin()->unverified()->create();
 
-        $response = $this->actingAs($user)->get(route('security.edit'));
+        $response = $this->actingAs($user)->get(route('admin.security.edit'));
 
-        $response->assertRedirect(route('verification.notice'));
+        $response->assertRedirect(route('admin.verification.notice'));
+
+        $this->get(route('admin.verification.notice'))->assertOk();
     }
 
     public function test_email_can_be_verified()
@@ -56,7 +50,23 @@ class EmailVerificationTest extends TestCase
         Event::assertDispatched(Verified::class);
 
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
-        $response->assertRedirect(route('dashboard', absolute: false).'?verified=1');
+        $response->assertRedirect(route('profile.edit', absolute: false).'?verified=1');
+    }
+
+    public function test_the_link_works_without_being_logged_in_and_takes_admins_to_the_admin()
+    {
+        $user = User::factory()->admin()->unverified()->create();
+
+        $verificationUrl = URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes(60),
+            ['id' => $user->id, 'hash' => sha1($user->email)],
+        );
+
+        $this->get($verificationUrl)->assertRedirect(route('admin.profile.edit', absolute: false).'?verified=1');
+
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+        $this->assertGuest();
     }
 
     public function test_email_is_not_verified_with_invalid_hash()
@@ -120,7 +130,7 @@ class EmailVerificationTest extends TestCase
         );
 
         $this->actingAs($user)->get($verificationUrl)
-            ->assertRedirect(route('dashboard', absolute: false).'?verified=1');
+            ->assertRedirect(route('profile.edit', absolute: false).'?verified=1');
 
         Event::assertNotDispatched(Verified::class);
         $this->assertTrue($user->fresh()->hasVerifiedEmail());

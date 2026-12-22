@@ -30,6 +30,6 @@ class LogOutBlockedUsers
 
         return $request->expectsJson()
             ? response()->json(['message' => $message], 403)
-            : to_route('login')->withErrors(['login' => $message]);
+            : to_route(UseAdminSession::isAdminArea($request) ? 'admin.login' : 'login')->withErrors(['login' => $message]);
     }
 }

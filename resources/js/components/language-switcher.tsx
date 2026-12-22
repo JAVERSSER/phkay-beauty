@@ -1,10 +1,10 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
+import { useAccountRoutes } from '@/hooks/use-account-routes';
 import { useTranslation } from '@/hooks/use-translation';
 import type { Locale } from '@/lib/translate';
 import { cn } from '@/lib/utils';
-import { update } from '@/routes/language';
 
 // Each language is written in its own script, so everyone can find theirs.
 const languages: { value: Locale; label: string }[] = [
@@ -15,10 +15,11 @@ const languages: { value: Locale; label: string }[] = [
 export default function LanguageSwitcher() {
     const { t, locale } = useTranslation();
     const [busy, setBusy] = useState(false);
+    const { language } = useAccountRoutes();
 
     const choose = (value: Locale) =>
         router.put(
-            update(),
+            language.update(),
             { locale: value },
             {
                 preserveScroll: true,

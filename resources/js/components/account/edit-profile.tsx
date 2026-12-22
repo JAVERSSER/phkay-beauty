@@ -2,7 +2,6 @@ import { Form } from '@inertiajs/react';
 import { Pencil } from 'lucide-react';
 import { useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
-import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useTranslation } from '@/hooks/use-translation';
 import type { TranslationKey } from '@/lib/translate';
+import { update } from '@/routes/profile';
 import type { User } from '@/types';
 
 function Field({
@@ -89,7 +89,7 @@ export default function EditProfile({
                     </DialogDescription>
                 </DialogHeader>
                 <Form
-                    {...ProfileController.update.form()}
+                    {...update.form()}
                     options={{ preserveScroll: true }}
                     onSuccess={() => setOpen(false)}
                     className="grid gap-5"

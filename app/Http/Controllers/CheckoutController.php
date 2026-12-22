@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Services\Cart;
 use App\Services\DeliveryFee;
 use App\Services\PayWay\PayWay;
+use App\Services\Telegram\AdminAlerts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -52,7 +53,7 @@ class CheckoutController extends Controller
         ]);
     }
 
-    public function store(CheckoutRequest $request, PlaceOrder $placeOrder, RequestPaymentQr $requestQr): RedirectResponse
+    public function store(CheckoutRequest $request, PlaceOrder $placeOrder, RequestPaymentQr $requestQr, AdminAlerts $alerts): RedirectResponse
     {
         $order = $placeOrder->handle(
             $request->user(),
@@ -72,6 +73,9 @@ class CheckoutController extends Controller
         // After the order is saved, so a slow bank never holds the stock locks.
         if ($order->payment !== null) {
             $requestQr->handle($order->payment);
+        } else {
+            // Online orders are announced once they are paid, because many are never paid.
+            $alerts->newOrder($order);
         }
 
         return to_route('orders.show', $order);

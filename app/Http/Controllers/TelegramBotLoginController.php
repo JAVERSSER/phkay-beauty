@@ -8,11 +8,10 @@ use App\Enums\LoginProvider;
 use App\Services\Telegram\BotLogin;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Log in with a code from our Telegram bot. SocialLoginController sends phones here. */
+/** Log in with the button from our Telegram bot. SocialLoginController sends phones here. */
 class TelegramBotLoginController extends Controller
 {
     public function __construct(private BotLogin $botLogin) {}
@@ -24,14 +23,13 @@ class TelegramBotLoginController extends Controller
         return $url === null ? to_route('login') : Inertia::render('auth/telegram-code', ['url' => $url]);
     }
 
-    public function verify(Request $request, FindOrCreateCustomer $findOrCreateCustomer, LogInCustomer $logInCustomer): RedirectResponse
+    public function link(Request $request, string $token, FindOrCreateCustomer $findOrCreateCustomer, LogInCustomer $logInCustomer): RedirectResponse
     {
-        $input = $request->validate(['code' => ['required', 'string', 'digits:6']]);
-        $login = $this->botLogin->verify($input['code']);
+        $login = $this->botLogin->logIn($token);
 
         if ($login === null) {
-            throw ValidationException::withMessages([
-                'code' => __('This code is wrong or too old. Check it, or ask for a new one.'),
+            return to_route('login')->withErrors([
+                'login' => __('This login button is too old or was used already. Please press Continue with Telegram again.'),
             ]);
         }
 

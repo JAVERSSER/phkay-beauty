@@ -42,6 +42,14 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // The admin pages, under /admin, have their own login and their own session
+        // cookie (see UseAdminSession). Logging in on one side does not log you in
+        // on the other.
+        'admin' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
     ],
 
     /*

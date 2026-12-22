@@ -126,6 +126,14 @@ export type OrderSummaryRow = {
     items: number;
 };
 
+/** One step on the delivery timeline: a status change, or where the parcel arrived. */
+export type OrderUpdate = {
+    id: number;
+    status: OrderStatus | null;
+    location: string | null;
+    created_at: string;
+};
+
 export type Order = {
     id: number;
     status: OrderStatus;

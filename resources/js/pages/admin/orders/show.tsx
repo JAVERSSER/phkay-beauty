@@ -1,5 +1,6 @@
-import { Form, Head, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { Form, Head, Link, router, usePage } from '@inertiajs/react';
+import { Printer, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import InputError from '@/components/input-error';
 import { OrderStatusBadge } from '@/components/order-status';
 import { OrderSummary } from '@/components/shop/order-summary';
@@ -7,8 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatDate } from '@/lib/date';
-import { index, tracking, update } from '@/routes/admin/orders';
-import type { Order, OrderStatus } from '@/types';
+import { index, slip, tracking, update } from '@/routes/admin/orders';
+import locations from '@/routes/admin/orders/locations';
+import type { Order, OrderStatus, OrderUpdate } from '@/types';
 
 type Props = {
     order: Order & { contact_telegram: boolean };
@@ -18,7 +20,42 @@ type Props = {
     next: OrderStatus[];
     deliveryCompanies: string[];
     payment: { tran_id: string; paid_at: string | null } | null;
+    timeline: OrderUpdate[];
+    /** Confirming, shipping, location updates and the delivery also go to the customer's Telegram. */
+    telegramMessages: boolean;
 };
+
+const statusNames: Record<OrderStatus, string> = {
+    pending: 'Order placed',
+    confirmed: 'Confirmed',
+    packing: 'Packing started',
+    shipped: 'Handed to the courier',
+    delivered: 'Delivered',
+    cancelled: 'Cancelled',
+};
+
+/** Which items are in the box. Kept in this browser only, while packing. */
+function usePacked(orderId: number) {
+    const key = `packed-order-${orderId}`;
+    const [packed, setPacked] = useState<number[]>(() => {
+        try {
+            return JSON.parse(localStorage.getItem(key) ?? '[]') as number[];
+        } catch {
+            return [];
+        }
+    });
+
+    useEffect(() => {
+        localStorage.setItem(key, JSON.stringify(packed));
+    }, [key, packed]);
+
+    const toggle = (id: number) =>
+        setPacked((ids) =>
+            ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id],
+        );
+
+    return [packed, toggle] as const;
+}
 
 const actions: Record<OrderStatus, string> = {
     pending: 'Mark as pending',
@@ -37,11 +74,35 @@ export default function AdminOrder({
     next,
     deliveryCompanies,
     payment,
+    timeline,
+    telegramMessages,
 }: Props) {
     const { errors } = usePage().props;
     const [busy, setBusy] = useState(false);
+    const [packed, togglePacked] = usePacked(order.id);
+    const preparing = ['confirmed', 'packing'].includes(order.status);
+    const unpacked = order.items.filter((item) => !packed.includes(item.id));
+    const place = [order.delivery_company, order.city]
+        .filter(Boolean)
+        .join(' ');
+    const suggestions = [
+        `Arrived at the ${place} branch`,
+        `Ready to pick up at the ${place} branch`,
+        'Out for delivery',
+        'The courier could not reach you, we will try again',
+    ];
 
     const change = (status: OrderStatus) => {
+        if (
+            status === 'shipped' &&
+            unpacked.length > 0 &&
+            !window.confirm(
+                `${unpacked.length} item(s) are not ticked as packed. Ship anyway?`,
+            )
+        ) {
+            return;
+        }
+
         if (
             status === 'cancelled' &&
             !window.confirm(
@@ -88,7 +149,7 @@ export default function AdminOrder({
                 </p>
             )}
 
-            {next.length > 0 && (
+            {(next.length > 0 || order.status !== 'cancelled') && (
                 <div className="mt-6 flex flex-wrap gap-3">
                     {next.map((status) => (
                         <Button
@@ -102,6 +163,14 @@ export default function AdminOrder({
                             {actions[status]}
                         </Button>
                     ))}
+                    {order.status !== 'cancelled' && (
+                        <Button asChild variant="outline">
+                            <Link href={slip(order.id)}>
+                                <Printer aria-hidden="true" />
+                                Packing slip
+                            </Link>
+                        </Button>
+                    )}
                 </div>
             )}
             <InputError role="alert" className="mt-3" message={errors.status} />
@@ -111,6 +180,51 @@ export default function AdminOrder({
                     <h2 className="mb-3 font-display text-lg font-bold">
                         Items
                     </h2>
+                    {preparing && (
+                        <fieldset className="mb-4 rounded-xl border p-4">
+                            <legend className="px-1 text-sm font-medium">
+                                Packing checklist (
+                                {order.items.length - unpacked.length} of{' '}
+                                {order.items.length})
+                            </legend>
+                            <ul className="space-y-2">
+                                {order.items.map((item) => (
+                                    <li key={item.id}>
+                                        <label className="flex cursor-pointer items-center gap-3">
+                                            <input
+                                                type="checkbox"
+                                                className="size-5 accent-primary"
+                                                checked={packed.includes(
+                                                    item.id,
+                                                )}
+                                                onChange={() =>
+                                                    togglePacked(item.id)
+                                                }
+                                            />
+                                            <span
+                                                className={
+                                                    packed.includes(item.id)
+                                                        ? 'text-muted-foreground line-through'
+                                                        : ''
+                                                }
+                                            >
+                                                <strong>
+                                                    × {item.quantity}
+                                                </strong>{' '}
+                                                {item.product_name} ·{' '}
+                                                {item.variant_name}
+                                            </span>
+                                        </label>
+                                    </li>
+                                ))}
+                            </ul>
+                            {unpacked.length === 0 && (
+                                <p className="mt-3 text-sm font-medium text-emerald-700">
+                                    Everything is in the box.
+                                </p>
+                            )}
+                        </fieldset>
+                    )}
                     <OrderSummary
                         lines={order.items}
                         total={order.total}
@@ -207,6 +321,94 @@ export default function AdminOrder({
                     )}
                 </section>
             </div>
+
+            <section className="mt-10 max-w-xl">
+                <h2 className="mb-3 font-display text-lg font-bold">
+                    Delivery timeline
+                </h2>
+                {order.status === 'shipped' && (
+                    <Form
+                        {...locations.store.form(order.id)}
+                        options={{ preserveScroll: true }}
+                        resetOnSuccess
+                        className="mb-5 grid gap-2"
+                    >
+                        {({ processing, errors }) => (
+                            <>
+                                <Label htmlFor="location">
+                                    Where is the parcel now? The customer sees
+                                    this.
+                                </Label>
+                                <div className="flex gap-2">
+                                    <Input
+                                        id="location"
+                                        name="location"
+                                        list="location-suggestions"
+                                        maxLength={150}
+                                        required
+                                        placeholder={suggestions[0]}
+                                    />
+                                    <Button type="submit" disabled={processing}>
+                                        Add
+                                    </Button>
+                                </div>
+                                <datalist id="location-suggestions">
+                                    {suggestions.map((text) => (
+                                        <option key={text} value={text} />
+                                    ))}
+                                </datalist>
+                                <p className="text-sm text-muted-foreground">
+                                    {telegramMessages
+                                        ? 'The customer also gets a Telegram message.'
+                                        : 'The customer has no Telegram we can write to, so they only see it on their order.'}
+                                </p>
+                                <InputError message={errors.location} />
+                            </>
+                        )}
+                    </Form>
+                )}
+                {timeline.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                        Nothing yet. Each step you take appears here.
+                    </p>
+                ) : (
+                    <ol className="space-y-3 border-l pl-4">
+                        {[...timeline].reverse().map((entry) => (
+                            <li key={entry.id} className="text-sm">
+                                <p className="font-medium">
+                                    {entry.status
+                                        ? statusNames[entry.status]
+                                        : entry.location}
+                                    {!entry.status && (
+                                        <button
+                                            type="button"
+                                            aria-label="Remove this update"
+                                            className="ml-2 align-middle text-muted-foreground hover:text-destructive"
+                                            onClick={() =>
+                                                window.confirm(
+                                                    'Remove this update?',
+                                                ) &&
+                                                router.delete(
+                                                    locations.destroy({
+                                                        order: order.id,
+                                                        update: entry.id,
+                                                    }),
+                                                    { preserveScroll: true },
+                                                )
+                                            }
+                                        >
+                                            <X className="inline size-4" />
+                                        </button>
+                                    )}
+                                </p>
+                                <p className="text-muted-foreground">
+                                    {formatDate(entry.created_at)}
+                                </p>
+                            </li>
+                        ))}
+                    </ol>
+                )}
+            </section>
         </div>
     );
 }

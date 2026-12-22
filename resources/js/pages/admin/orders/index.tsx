@@ -1,7 +1,9 @@
-import { Head, Link } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import { OrderStatusBadge } from '@/components/order-status';
 import { LowStockAlert } from '@/components/low-stock-alert';
 import { Pagination } from '@/components/pagination';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { formatDate } from '@/lib/date';
 import { formatPrice } from '@/lib/money';
 import { cn } from '@/lib/utils';
@@ -13,6 +15,8 @@ type Props = {
     counts: Partial<Record<OrderStatus, number>>;
     statuses: OrderStatus[];
     status: OrderStatus | null;
+    /** What the admin searched for, or an empty text. */
+    q: string;
     lowStock: number;
 };
 
@@ -21,6 +25,7 @@ export default function AdminOrders({
     counts,
     statuses,
     status,
+    q,
     lowStock,
 }: Props) {
     const tabs = [
@@ -37,6 +42,36 @@ export default function AdminOrders({
             <h1 className="font-display text-2xl font-bold">Orders</h1>
             <LowStockAlert count={lowStock} />
 
+            <Form {...index.form()} role="search" className="mt-4 flex gap-2">
+                {status && <input type="hidden" name="status" value={status} />}
+                <Input
+                    key={q}
+                    type="search"
+                    name="q"
+                    defaultValue={q}
+                    maxLength={100}
+                    placeholder="Order number, name, phone or tracking"
+                    aria-label="Search orders"
+                    className="max-w-sm"
+                />
+                <Button type="submit" variant="outline">
+                    Search
+                </Button>
+            </Form>
+            {q !== '' && (
+                <p className="mt-2 text-sm">
+                    Orders matching “{q}”.{' '}
+                    <Link
+                        href={index({
+                            query: status ? { status } : {},
+                        })}
+                        className="font-medium underline underline-offset-4"
+                    >
+                        Clear search
+                    </Link>
+                </p>
+            )}
+
             <nav
                 aria-label="Order status"
                 className="mt-4 flex flex-wrap gap-2 text-sm"
@@ -45,7 +80,10 @@ export default function AdminOrders({
                     <Link
                         key={tab.value ?? 'all'}
                         href={index({
-                            query: tab.value ? { status: tab.value } : {},
+                            query: {
+                                ...(tab.value ? { status: tab.value } : {}),
+                                ...(q !== '' ? { q } : {}),
+                            },
                         })}
                         aria-current={tab.value === status ? 'page' : undefined}
                         className={cn(
@@ -62,7 +100,7 @@ export default function AdminOrders({
 
             {orders.data.length === 0 ? (
                 <p className="py-16 text-center text-muted-foreground">
-                    No orders here yet.
+                    {q !== '' ? 'No orders found.' : 'No orders here yet.'}
                 </p>
             ) : (
                 <div className="mt-6 overflow-x-auto">

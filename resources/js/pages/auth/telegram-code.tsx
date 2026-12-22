@@ -1,12 +1,11 @@
-import { Head, Link, setLayoutProps } from '@inertiajs/react';
-import LoginCodeForm, { CODE_LENGTH } from '@/components/login-code-form';
+import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
+import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { login } from '@/routes';
 import { redirect } from '@/routes/social-login';
-import { verify } from '@/routes/telegram-login';
 
-/** For phones: our Telegram bot sends the code. */
+/** For phones: our Telegram bot sends a Log in button. */
 export default function TelegramCode({ url }: { url: string }) {
     const [copied, copy] = useClipboard();
     const bot = new URL(url);
@@ -14,8 +13,23 @@ export default function TelegramCode({ url }: { url: string }) {
 
     setLayoutProps({
         title: 'Continue with Telegram',
-        description: `Open Telegram and press Start. Copy the ${CODE_LENGTH}-digit code you get, then come back and press Paste code.`,
+        description:
+            'Open Telegram, press Start, then tap the Log in button the bot sends you.',
     });
+
+    // The button may open in this browser. Coming back here then finds the login,
+    // because this page sends people who are logged in on to their account.
+    useEffect(() => {
+        const check = () => {
+            if (document.visibilityState === 'visible') {
+                router.reload();
+            }
+        };
+
+        document.addEventListener('visibilitychange', check);
+
+        return () => document.removeEventListener('visibilitychange', check);
+    }, []);
 
     return (
         <div className="space-y-6">
@@ -47,8 +61,6 @@ export default function TelegramCode({ url }: { url: string }) {
                     </Button>
                 </div>
             </details>
-
-            <LoginCodeForm action={verify.form()} />
 
             <p className="flex justify-center gap-6 text-sm">
                 {/* Not an Inertia link: without the bot this leaves the shop. */}

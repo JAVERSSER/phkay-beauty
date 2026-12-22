@@ -1,6 +1,5 @@
 import { Form } from '@inertiajs/react';
 import { useRef } from 'react';
-import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -15,11 +14,13 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { useAccountRoutes } from '@/hooks/use-account-routes';
 import { useTranslation } from '@/hooks/use-translation';
 
 export default function DeleteUser() {
     const { t } = useTranslation();
     const passwordInput = useRef<HTMLInputElement>(null);
+    const { profile } = useAccountRoutes();
 
     return (
         <div className="space-y-6">
@@ -58,7 +59,7 @@ export default function DeleteUser() {
                         </DialogDescription>
 
                         <Form
-                            {...ProfileController.destroy.form()}
+                            {...profile.destroy.form()}
                             options={{
                                 preserveScroll: true,
                             }}

@@ -36,9 +36,10 @@ function writeToBot(string $text, array $from = [], string $chat = 'private', st
     ]], ['X-Telegram-Bot-Api-Secret-Token' => $secret]);
 }
 
-function botCode(string $token, array $from = []): ?string
+/** The address of the Log in button the bot sends. */
+function botLink(string $token, array $from = []): ?string
 {
-    return writeToBot("/start {$token}", $from)->assertOk()->json('reply_markup.inline_keyboard.0.0.copy_text.text');
+    return writeToBot("/start {$token}", $from)->assertOk()->json('reply_markup.inline_keyboard.0.0.url');
 }
 
 function webLogin(string $sub, ?string $userId): void
@@ -69,8 +70,7 @@ test('a phone whose browser says it is a computer uses the bot too', function ()
 });
 
 test('a new customer gets an account and the next login finds it again', function () {
-    $code = botCode(startOnPhone());
-    $this->post(route('telegram-login.verify'), ['code' => $code])->assertRedirect(route('dashboard'));
+    $this->get(botLink(startOnPhone()))->assertRedirect(route('dashboard'));
 
     $user = User::sole();
     $this->assertAuthenticatedAs($user);
@@ -78,13 +78,13 @@ test('a new customer gets an account and the next login finds it again', functio
         ->toBe(['telegram_user_id' => '555', 'telegram_id' => null, 'name' => 'Sokha Chan', 'telegram_username' => 'sokha', 'is_admin' => false]);
 
     $this->post(route('logout'));
-    $this->post(route('telegram-login.verify'), ['code' => botCode(startOnPhone())]);
+    $this->get(botLink(startOnPhone()));
     $this->assertAuthenticatedAs($user);
     expect(User::count())->toBe(1);
 });
 
 test('the phone and the computer open the same account', function (bool $phoneFirst) {
-    $phone = fn () => $this->post(route('telegram-login.verify'), ['code' => botCode(startOnPhone())])->assertSessionHasNoErrors();
+    $phone = fn () => $this->get(botLink(startOnPhone()))->assertSessionHasNoErrors();
     $computer = fn () => webLogin('987', '555');
 
     foreach ($phoneFirst ? [$phone, $computer, $phone] : [$computer, $phone, $computer] as $login) {
@@ -104,43 +104,42 @@ test('a customer from before learns the second id at the next web login', functi
     expect($user->refresh()->telegram_user_id)->toBe('555');
 });
 
-test('a wrong, old or used code is refused', function () {
-    $code = botCode(startOnPhone());
-    $this->post(route('telegram-login.verify'), ['code' => $code === '000000' ? '111111' : '000000'])->assertSessionHasErrors('code');
+test('an old, used or replaced login button is refused', function () {
+    $link = botLink(startOnPhone());
     $this->travel(11)->minutes();
-    $this->post(route('telegram-login.verify'), ['code' => $code])->assertSessionHasErrors('code');
+    $this->get($link)->assertRedirect(route('login'))->assertSessionHasErrors('login');
 
-    $code = botCode(startOnPhone());
-    $this->post(route('telegram-login.verify'), ['code' => $code])->assertSessionHasNoErrors();
+    $token = startOnPhone();
+    $old = botLink($token);
+    $link = botLink($token);
+    $this->get($old)->assertSessionHasErrors('login');
+    $this->get($link)->assertSessionHasNoErrors();
+    $this->assertAuthenticated();
     $this->post(route('logout'));
-    $this->post(route('telegram-login.verify'), ['code' => $code])->assertSessionHasErrors('code');
+    $this->get($link)->assertSessionHasErrors('login');
+    $this->get(route('telegram-login.link', 'made-up'))->assertSessionHasErrors('login');
     $this->assertGuest();
 });
 
-test('after five wrong codes the right one is refused too', function () {
-    $code = botCode(startOnPhone());
+test('the button logs in the browser that opens it, not the one that started', function () {
+    $token = startOnPhone();
+    $link = botLink($token);
 
-    foreach (range(1, 5) as $try) {
-        $this->post(route('telegram-login.verify'), ['code' => $code === '000000' ? '111111' : '000000']);
-    }
-
-    $this->post(route('telegram-login.verify'), ['code' => $code])->assertSessionHasErrors('code');
+    // Somebody else started and sent the link to the bot to a customer: pressing Start
+    // gives that somebody nothing, and the code page sends nobody on.
+    $this->get(route('telegram-login.code'))->assertOk();
     $this->assertGuest();
-});
 
-test('the code only works in the browser that started', function () {
-    $code = botCode(startOnPhone());
+    // The customer's own browser, inside Telegram, opens the button.
     $this->flushSession();
-
-    $this->post(route('telegram-login.verify'), ['code' => $code])->assertSessionHasErrors('code');
-    $this->get(route('telegram-login.code'))->assertRedirect(route('login'));
-    $this->assertGuest();
+    $this->get($link)->assertRedirect(route('dashboard'));
+    $this->assertAuthenticated();
 });
 
 test('a link belongs to the first person who uses it', function () {
     $token = startOnPhone();
 
-    expect(botCode($token))->toMatch('/^\d{6}$/')->and(botCode($token, ['id' => 666]))->toBeNull();
+    expect(botLink($token))->toStartWith(url('login/telegram').'/')->and(botLink($token, ['id' => 666]))->toBeNull();
 });
 
 test('the webhook only believes telegram and only answers in private', function () {

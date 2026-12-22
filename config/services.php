@@ -60,8 +60,10 @@ return [
         'username' => env('TELEGRAM_BOT_USERNAME'),
         // Proves that a message really comes from Telegram.
         'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
-        // Only for that command. The live site does not need it.
+        // For that command, and on the live site for the new order alerts.
         'token' => env('TELEGRAM_BOT_TOKEN'),
+        // Where the bot sends new orders, separated by commas. Write /chatid to the bot to get yours.
+        'admin_chats' => env('TELEGRAM_ADMIN_CHAT_IDS'),
     ],
 
     // Not used now: App\Services\Sms\PlasGate can send login codes by SMS. The keys and the sender name come from https://cloud.plasgate.com

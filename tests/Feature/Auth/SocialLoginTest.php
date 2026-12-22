@@ -131,12 +131,13 @@ test('cancelling or a wrong state does not log in', function (array $query) {
     $this->assertGuest();
 })->with([[['error' => 'access_denied']], [['code' => 'code', 'state' => 'wrong']], [['code' => ['code']]]]);
 
-test('an account with an authenticator app still needs that step', function () {
-    $user = User::factory()->withTwoFactor()->create();
+test('an admin account logs in to the shop only, not to the admin', function () {
+    $user = User::factory()->admin()->withTwoFactor()->create();
     $user->forceFill(['google_id' => 'abc-1'])->save();
 
-    loginWith('google')->assertRedirect(route('two-factor.login'))->assertSessionHas('login.id', $user->id);
-    $this->assertGuest();
+    loginWith('google')->assertRedirect(route('dashboard'));
+    $this->assertAuthenticatedAs($user, 'web');
+    $this->assertGuest('admin');
 });
 
 test('guests keep their cart and return to checkout', function () {
@@ -282,7 +283,7 @@ test('customers can save their profile without an email, admins cannot', functio
         ->patch(route('profile.update'), ['name' => 'Dara', 'email' => ''])->assertSessionHasNoErrors();
 
     $this->actingAs(User::factory()->admin()->create())
-        ->patch(route('profile.update'), ['name' => 'Dara', 'email' => ''])->assertSessionHasErrors('email');
+        ->patch(route('admin.profile.update'), ['name' => 'Dara', 'email' => ''])->assertSessionHasErrors('email');
 });
 
 test('an account without a password cannot be opened with an empty one', function () {

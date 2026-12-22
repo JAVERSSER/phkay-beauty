@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\UseAdminSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -16,7 +17,7 @@ class ProfilePhotoController extends Controller
 
         $this->save($request, (string) $request->file('photo')->store('avatars', 'public'));
 
-        return to_route('profile.edit');
+        return to_route(UseAdminSession::route($request, 'profile.edit'));
     }
 
     /** The picture from Google or Telegram comes back at the next login. */
@@ -27,7 +28,7 @@ class ProfilePhotoController extends Controller
             $this->save($request, null);
         }
 
-        return to_route('profile.edit');
+        return to_route(UseAdminSession::route($request, 'profile.edit'));
     }
 
     private function save(Request $request, ?string $path): void

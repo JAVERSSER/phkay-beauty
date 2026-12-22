@@ -4,7 +4,9 @@ namespace App\Models;
 
 use App\Enums\DeliveryCompany;
 use App\Enums\OrderStatus;
+use App\Services\PhoneNumber;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -44,6 +46,28 @@ class Order extends Model
     }
 
     /**
+     * The delivery timeline, oldest first.
+     *
+     * @return HasMany<OrderUpdate, $this>
+     */
+    public function updates(): HasMany
+    {
+        return $this->hasMany(OrderUpdate::class)->oldest()->oldest('id');
+    }
+
+    /**
+     * The timeline as the order pages show it.
+     *
+     * @return list<array{id: int, status: OrderStatus|null, location: string|null, created_at: Carbon|null}>
+     */
+    public function timeline(): array
+    {
+        return array_values($this->updates()->get(['id', 'status', 'location', 'created_at'])
+            ->map(fn (OrderUpdate $update): array => $update->only(['id', 'status', 'location', 'created_at']))
+            ->all());
+    }
+
+    /**
      * The online payment. Cash orders have none.
      *
      * @return HasOne<Payment, $this>
@@ -79,6 +103,35 @@ class Order extends Model
             'created_at' => $this->created_at,
             'items' => (int) $this->getAttribute('items_sum_quantity'),
         ];
+    }
+
+    /**
+     * Find orders by number (#12 or 12), customer name, phone or tracking number.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeSearch(Builder $query, string $term): void
+    {
+        // Treat % and _ as normal characters, like the product search.
+        $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
+
+        $query->where(function (Builder $query) use ($term, $like): void {
+            $query->whereRaw("lower(name) like lower(?) escape '!'", [$like])
+                ->orWhereRaw("lower(tracking_number) like lower(?) escape '!'", [$like]);
+
+            if (preg_match('/^#?\s*(\d{1,9})$/', $term, $matches) === 1) {
+                $query->orWhereKey((int) $matches[1]);
+            }
+
+            // Saved as the customer typed it, like 012 345 678 or +855 12-345-678, so only
+            // the digits are compared, and without the 0 or +855 in front.
+            $phone = PhoneNumber::normalize($term);
+            $digits = $phone !== null ? substr($phone, 4) : (string) preg_replace('/\D/', '', $term);
+
+            if (strlen($digits) >= 6) {
+                $query->orWhereRaw("replace(replace(replace(replace(phone, ' ', ''), '-', ''), '(', ''), ')', '') like ?", ["%{$digits}%"]);
+            }
+        });
     }
 
     /** @return array<string, string> */

@@ -18,7 +18,15 @@ test('customers and guests cannot see the dashboard or the expenses', function (
         $this->{$method}($url)->assertRedirect(route('admin.login'));
     }
 
+    // A customer logged in to the shop is a guest in the admin, which has its own login...
     $this->actingAs(User::factory()->create());
+
+    foreach ($requests as [$method, $url]) {
+        $this->{$method}($url)->assertRedirect(route('admin.login'));
+    }
+
+    // ...and is refused even when logged in there.
+    $this->actingAs(User::factory()->create(), 'admin');
 
     foreach ($requests as [$method, $url]) {
         $this->{$method}($url)->assertForbidden();

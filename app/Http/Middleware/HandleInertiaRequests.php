@@ -41,6 +41,8 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'official' => config()->boolean('shop.official'),
             'locale' => app()->getLocale(),
+            // The admin and the shop each have their own login, see UseAdminSession.
+            'adminArea' => UseAdminSession::isAdminArea($request),
             'auth' => [
                 'user' => $request->user(),
             ],

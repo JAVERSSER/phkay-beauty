@@ -7,8 +7,8 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useTranslation } from '@/hooks/use-translation';
 import type { TranslationKey } from '@/lib/translate';
 import { cn, toUrl } from '@/lib/utils';
-import { edit } from '@/routes/profile';
-import { edit as editSecurity } from '@/routes/security';
+import { edit } from '@/routes/admin/profile';
+import { edit as editSecurity } from '@/routes/admin/security';
 import type { NavItem } from '@/types';
 
 const sidebarNavItems: (NavItem & { title: TranslationKey })[] = [
@@ -27,10 +27,10 @@ const sidebarNavItems: (NavItem & { title: TranslationKey })[] = [
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
     const { t } = useTranslation();
-    const { user } = usePage().props.auth;
+    const { adminArea } = usePage().props;
 
     // Customers have one page with its own design. Only admins have a password.
-    if (!user.is_admin) {
+    if (!adminArea) {
         return children;
     }
 

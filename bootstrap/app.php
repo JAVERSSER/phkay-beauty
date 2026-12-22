@@ -3,6 +3,7 @@
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LogOutBlockedUsers;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\UseAdminSession;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -19,8 +20,17 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['sidebar_state']);
 
         $middleware->redirectGuestsTo(fn (Request $request) => route(
-            $request->is('admin', 'admin/*') ? 'admin.login' : 'login',
+            UseAdminSession::isAdminArea($request) ? 'admin.login' : 'login',
         ));
+
+        $middleware->redirectUsersTo(fn (Request $request) => route(
+            UseAdminSession::isAdminArea($request) ? 'admin.home' : 'orders.index',
+        ));
+
+        // It chooses the session cookie, so it runs before everything else, even
+        // before routing: building a controller like Fortify's login already opens
+        // the session.
+        $middleware->prepend(UseAdminSession::class);
 
         $middleware->web(append: [
             SetLocale::class,

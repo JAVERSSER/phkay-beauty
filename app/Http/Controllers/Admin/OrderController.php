@@ -11,6 +11,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\ProductVariant;
+use App\Services\Telegram\CustomerMessages;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -24,9 +25,12 @@ class OrderController extends Controller
     {
         $value = $request->query('status');
         $status = is_string($value) ? OrderStatus::tryFrom($value) : null;
+        $value = $request->query('q');
+        $search = is_string($value) ? mb_substr(trim($value), 0, 100) : '';
 
         $orders = Order::query()
             ->when($status, fn ($query) => $query->where('status', $status))
+            ->when($search !== '', fn ($query) => $query->search($search))
             ->withSum('items', 'quantity')
             ->latest()
             ->latest('id')
@@ -38,16 +42,17 @@ class OrderController extends Controller
                 'name' => $order->name,
                 'city' => $order->city,
             ]),
-            'counts' => Order::query()->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
+            'counts' => Order::query()->when($search !== '', fn ($query) => $query->search($search))->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
             'statuses' => array_column(OrderStatus::cases(), 'value'),
             'status' => $status,
+            'q' => $search,
             'lowStock' => ProductVariant::query()->low()->count(),
         ]);
     }
 
-    public function show(Order $order): Response
+    public function show(Order $order, CustomerMessages $messages): Response
     {
-        $order->load('items:id,order_id,product_name,variant_name,price,quantity', 'user:id,email,telegram_username');
+        $order->load('items:id,order_id,product_name,variant_name,price,quantity', 'user:id,email,telegram_username,telegram_user_id');
 
         return Inertia::render('admin/orders/show', [
             'order' => $order->only(['id', 'status', 'total', 'delivery_fee', 'name', 'phone', 'contact_telegram', 'address', 'city', 'note', 'delivery_company', 'tracking_number', 'items', 'created_at']),
@@ -57,10 +62,23 @@ class OrderController extends Controller
             'accountDeleted' => $order->user === null,
             'next' => $order->status->next(),
             'payment' => $order->payment?->only(['tran_id', 'paid_at']),
+            'timeline' => $order->timeline(),
+            'telegramMessages' => $messages->canReach($order),
         ]);
     }
 
-    public function update(Request $request, Order $order, ChangeOrderStatus $changeStatus, SettlePayment $settlePayment): RedirectResponse
+    /** A packing slip to print and put in the parcel, with the address to write on it. */
+    public function slip(Order $order): Response
+    {
+        $order->load('items:id,order_id,product_name,variant_name,price,quantity');
+
+        return Inertia::render('admin/orders/slip', [
+            'order' => $order->only(['id', 'total', 'delivery_fee', 'name', 'phone', 'address', 'city', 'note', 'delivery_company', 'tracking_number', 'items', 'created_at']),
+            'cash' => $order->payment?->paid_at === null,
+        ]);
+    }
+
+    public function update(Request $request, Order $order, ChangeOrderStatus $changeStatus, SettlePayment $settlePayment, CustomerMessages $messages): RedirectResponse
     {
         $request->validate(['status' => ['required', Rule::enum(OrderStatus::class)]]);
         $status = OrderStatus::from($request->string('status')->toString());
@@ -70,6 +88,14 @@ class OrderController extends Controller
         } else {
             $changeStatus->handle($order, $status);
         }
+
+        match ($status) {
+            OrderStatus::Confirmed => $messages->confirmed($order),
+            OrderStatus::Shipped => $messages->shipped($order->refresh()),
+            OrderStatus::Delivered => $messages->delivered($order),
+            OrderStatus::Cancelled => $messages->cancelled($order->refresh()),
+            default => null,
+        };
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Order #{$order->id} is now {$status->value}."]);
 

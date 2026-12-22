@@ -5,10 +5,10 @@ import InputError from '@/components/input-error';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { useAccountRoutes } from '@/hooks/use-account-routes';
 import { useInitials } from '@/hooks/use-initials';
 import { useTranslation } from '@/hooks/use-translation';
 import { shrinkPhoto } from '@/lib/shrink-photo';
-import { destroy, store } from '@/routes/profile-photo';
 import type { User } from '@/types';
 
 /** The picture of the user, saved as soon as they choose another one. */
@@ -22,6 +22,7 @@ export default function ProfilePhoto({
 }) {
     const { t } = useTranslation();
     const getInitials = useInitials();
+    const { profilePhoto } = useAccountRoutes();
     const input = useRef<HTMLInputElement>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string>();
@@ -51,13 +52,13 @@ export default function ProfilePhoto({
             return;
         }
 
-        router.post(store.url(), { photo }, options);
+        router.post(profilePhoto.store.url(), { photo }, options);
     };
 
     const remove = () => {
         setError(undefined);
         setBusy(true);
-        router.delete(destroy.url(), options);
+        router.delete(profilePhoto.destroy.url(), options);
     };
 
     return (

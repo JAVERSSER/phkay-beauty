@@ -1,11 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import {
-    LayoutDashboard,
-    Package,
-    ShoppingCart,
-    Store,
-    User,
-} from 'lucide-react';
+import { Package, ShoppingCart, Store, User } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
@@ -13,7 +7,6 @@ import { BottomNav } from '@/components/shop/bottom-nav';
 import { QuickCheckout } from '@/components/shop/quick-checkout';
 import { cn } from '@/lib/utils';
 import { home, login } from '@/routes';
-import { index as adminOrders } from '@/routes/admin/orders';
 import { index as cart } from '@/routes/cart';
 import { index as orders } from '@/routes/orders';
 import { index } from '@/routes/products';
@@ -105,21 +98,13 @@ export default function ShopLayout({ children }: { children: ReactNode }) {
                                     label={t('Orders')}
                                     className={desktopOnly}
                                 />
-                                {auth.user.is_admin ? (
-                                    <NavLink
-                                        href={adminOrders()}
-                                        icon={LayoutDashboard}
-                                        label={t('Admin')}
-                                        className={desktopOnly}
-                                    />
-                                ) : (
-                                    <NavLink
-                                        href={profile()}
-                                        icon={User}
-                                        label={t('Profile')}
-                                        className={desktopOnly}
-                                    />
-                                )}
+                                {/* The admin has its own login, under /admin. */}
+                                <NavLink
+                                    href={profile()}
+                                    icon={User}
+                                    label={t('Profile')}
+                                    className={desktopOnly}
+                                />
                             </>
                         ) : (
                             <NavLink

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Enums\Gender;
 use App\Enums\Province;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\UseAdminSession;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use Illuminate\Http\RedirectResponse;
@@ -43,7 +44,7 @@ class ProfileController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
 
-        return to_route('profile.edit');
+        return to_route(UseAdminSession::route($request, 'profile.edit'));
     }
 
     /**
@@ -60,6 +61,6 @@ class ProfileController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        return UseAdminSession::isAdminArea($request) ? to_route('admin.login') : redirect('/');
     }
 }

@@ -4,6 +4,7 @@ import {
     LayoutDashboard,
     Package,
     Star,
+    Tags,
     Users,
     Wallet,
 } from 'lucide-react';
@@ -20,6 +21,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { home } from '@/routes/admin';
+import { index as adminCategories } from '@/routes/admin/categories';
 import { index as adminExpenses } from '@/routes/admin/expenses';
 import { index as adminOrders } from '@/routes/admin/orders';
 import { index as adminProducts } from '@/routes/admin/products';
@@ -32,6 +34,7 @@ const adminNavItems: NavItem[] = [
     { title: 'Orders', href: adminOrders(), icon: ClipboardList },
     { title: 'Expenses', href: adminExpenses(), icon: Wallet },
     { title: 'Products', href: adminProducts(), icon: Package },
+    { title: 'Categories', href: adminCategories(), icon: Tags },
     { title: 'Reviews', href: adminReviews(), icon: Star },
     { title: 'Users', href: adminUsers(), icon: Users },
 ];

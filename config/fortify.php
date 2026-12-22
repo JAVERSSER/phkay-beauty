@@ -15,7 +15,9 @@ return [
     |
     */
 
-    'guard' => 'web',
+    // Fortify's password login is only for admins, so it lives in the admin area:
+    // its own guard and every route under /admin.
+    'guard' => 'admin',
 
     /*
     |--------------------------------------------------------------------------
@@ -73,7 +75,7 @@ return [
     |
     */
 
-    'home' => '/dashboard',
+    'home' => '/admin',
 
     /*
     |--------------------------------------------------------------------------
@@ -86,7 +88,7 @@ return [
     |
     */
 
-    'prefix' => '',
+    'prefix' => 'admin',
 
     'domain' => null,
 
@@ -163,11 +165,13 @@ return [
     // Only admins have a password to reset.
     'redirects' => [
         'password-reset' => '/admin/login',
+        'logout' => '/admin/login',
     ],
 
     'features' => [
+        // Email verification is not here: customers need it too, so routes/web.php
+        // has it for both sides.
         Features::resetPasswords(),
-        Features::emailVerification(),
         Features::twoFactorAuthentication([
             'confirm' => true,
             'confirmPassword' => true,

@@ -19,7 +19,6 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useTranslation } from '@/hooks/use-translation';
 import { cn } from '@/lib/utils';
 import { home, login } from '@/routes';
-import { index as adminOrders } from '@/routes/admin/orders';
 import { index as orders } from '@/routes/orders';
 import { index as products } from '@/routes/products';
 import { edit as profile } from '@/routes/profile';
@@ -118,14 +117,12 @@ export function BottomNav() {
                 <li>
                     {!user
                         ? linkTab(login(), CircleUserRound, t('You'))
-                        : user.is_admin
-                          ? linkTab(adminOrders(), CircleUserRound, t('Admin'))
-                          : linkTab(
-                                profile(),
-                                CircleUserRound,
-                                t('You'),
-                                isCurrentOrParentUrl('/settings'),
-                            )}
+                        : linkTab(
+                              profile(),
+                              CircleUserRound,
+                              t('You'),
+                              isCurrentOrParentUrl('/settings'),
+                          )}
                 </li>
             </ul>
         </nav>

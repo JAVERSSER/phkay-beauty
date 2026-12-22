@@ -118,7 +118,7 @@ class ProfileUpdateTest extends TestCase
 
         $this
             ->actingAs($user)
-            ->patch(route('profile.update'), [
+            ->patch(route('admin.profile.update'), [
                 'name' => 'Test User',
                 'email' => 'Test@Example.com',
             ])
@@ -126,7 +126,7 @@ class ProfileUpdateTest extends TestCase
 
         $this->assertSame('test@example.com', $user->refresh()->email);
 
-        $this->post(route('logout'));
+        $this->post(route('admin.logout'));
 
         $this->post(route('login.store'), [
             'email' => 'Test@Example.com',

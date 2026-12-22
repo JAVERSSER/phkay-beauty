@@ -5,8 +5,6 @@ namespace App\Services\Telegram;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Two\User as TelegramUser;
 
@@ -14,16 +12,15 @@ use Laravel\Socialite\Two\User as TelegramUser;
  * Log in through our Telegram bot, for phones. Telegram's own login page opens the app with
  * a tg:// link, which some phones block. The t.me link to a bot does open it.
  *
- * The bot answers with a code to type in the shop. Pressing Start is not enough, because
- * somebody could send their own link to a customer and get into that customer's account.
+ * The bot answers with a Log in button, and the browser that opens it is logged in. Pressing
+ * Start does not log in the browser that started, because somebody could send their own link
+ * to a customer and get into that customer's account.
  */
 class BotLogin
 {
     private const SESSION_KEY = 'telegram_bot_login';
 
     private const MINUTES = 10;
-
-    private const TRIES = 5;
 
     public function __construct(private Session $session) {}
 
@@ -41,12 +38,17 @@ class BotLogin
                 || preg_match('/iPhone|iPad|iPod|Android/i', (string) $request->userAgent()) === 1);
     }
 
-    /** Begin a login that only this browser can finish. */
+    /** Begin a login, for the link to our bot. */
     public function start(): void
     {
-        $this->forget();
+        $token = $this->session->pull(self::SESSION_KEY);
+
+        if (is_string($token)) {
+            Cache::forget($this->key($token));
+        }
+
         $token = Str::random(40);
-        Cache::put($this->key($token), ['code' => null, 'person' => null], now()->addMinutes(self::MINUTES));
+        Cache::put($this->key($token), ['person' => null, 'link' => null], now()->addMinutes(self::MINUTES));
         $this->session->put(self::SESSION_KEY, $token);
     }
 
@@ -61,12 +63,12 @@ class BotLogin
     }
 
     /**
-     * Somebody pressed Start. Returns the code to send them, or null when the link is too old
-     * or another person used it first.
+     * Somebody pressed Start. Returns the login link to send them, or null when the bot link
+     * is too old or another person used it first. Only the newest login link works.
      *
      * @param  array{id: string, name: string, username: string|null}  $person
      */
-    public function codeFor(string $token, array $person): ?string
+    public function linkFor(string $token, array $person): ?string
     {
         $login = Cache::get($this->key($token));
 
@@ -74,30 +76,28 @@ class BotLogin
             return null;
         }
 
-        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        Cache::put($this->key($token), ['code' => Hash::make($code), 'person' => $person], now()->addMinutes(self::MINUTES));
+        $link = Str::random(40);
+        Cache::put($this->key($token), ['person' => $person, 'link' => hash('sha256', $link)], now()->addMinutes(self::MINUTES));
+        Cache::put($this->linkKey($link), $token, now()->addMinutes(self::MINUTES));
 
-        return $code;
+        return route('telegram-login.link', $link);
     }
 
-    /** The person who got this code, or null when it is wrong or too old. */
-    public function verify(string $code): ?TelegramUser
+    /** The person this login link was sent to, or null when it is wrong, old or used. */
+    public function logIn(string $link): ?TelegramUser
     {
-        $token = $this->session->get(self::SESSION_KEY);
+        $token = Cache::pull($this->linkKey($link));
+        $login = is_string($token) ? Cache::get($this->key($token)) : null;
 
-        // Counted before the check, so many guesses at once do not help.
-        if (! is_string($token)
-            || RateLimiter::hit($this->key($token).':tries', self::MINUTES * 60) > self::TRIES) {
+        if (! is_array($login) || ! is_string($login['link']) || ! hash_equals($login['link'], hash('sha256', $link))) {
             return null;
         }
 
-        $login = Cache::get($this->key($token));
+        Cache::forget($this->key($token));
 
-        if (! is_array($login) || ! is_string($login['code']) || ! Hash::check($code, $login['code'])) {
-            return null;
+        if ($this->session->get(self::SESSION_KEY) === $token) {
+            $this->session->forget(self::SESSION_KEY);
         }
-
-        $this->forget();
 
         return (new TelegramUser)->map([
             'name' => $login['person']['name'],
@@ -106,17 +106,13 @@ class BotLogin
         ]);
     }
 
-    private function forget(): void
-    {
-        $token = $this->session->pull(self::SESSION_KEY);
-
-        if (is_string($token)) {
-            Cache::forget($this->key($token));
-        }
-    }
-
     private function key(string $token): string
     {
         return 'telegram-bot-login:'.hash('sha256', $token);
+    }
+
+    private function linkKey(string $link): string
+    {
+        return 'telegram-bot-login-link:'.hash('sha256', $link);
     }
 }

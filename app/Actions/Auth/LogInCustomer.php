@@ -12,14 +12,10 @@ class LogInCustomer
 {
     public function handle(Request $request, User $user): RedirectResponse
     {
-        // Accounts with an authenticator app still need that second step.
-        if ($user->hasEnabledTwoFactorAuthentication()) {
-            $request->session()->put(['login.id' => $user->id, 'login.remember' => true]);
-
-            return to_route('two-factor.login');
-        }
-
-        Auth::login($user, remember: true);
+        // Always the shop's login, also for an admin account: it gives no access to
+        // the admin, which has its own login with the password and the authenticator
+        // app (see UseAdminSession).
+        Auth::guard('web')->login($user, remember: true);
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard'));
