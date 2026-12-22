@@ -93,7 +93,7 @@ test('a provider without keys shows a message', function () {
 });
 
 test('a new customer gets an account and the next login finds it again', function (string $provider) {
-    loginWith($provider)->assertRedirect(route('dashboard'));
+    loginWith($provider)->assertRedirect(route('products.index'));
 
     $user = User::sole();
     $this->assertAuthenticatedAs($user);
@@ -135,7 +135,7 @@ test('an admin account logs in to the shop only, not to the admin', function () 
     $user = User::factory()->admin()->withTwoFactor()->create();
     $user->forceFill(['google_id' => 'abc-1'])->save();
 
-    loginWith('google')->assertRedirect(route('dashboard'));
+    loginWith('google')->assertRedirect(route('products.index'));
     $this->assertAuthenticatedAs($user, 'web');
     $this->assertGuest('admin');
 });
@@ -152,7 +152,7 @@ test('telegram logs in with a signed token', function () {
 
     $this->withSession(['state' => 'state', 'code_verifier' => 'verifier'])
         ->get(route('social-login.callback', ['provider' => 'telegram', 'code' => 'code', 'state' => 'state']))
-        ->assertRedirect(route('dashboard'));
+        ->assertRedirect(route('products.index'));
 
     expect(User::sole()->only(['telegram_id', 'name', 'email']))->toBe(['telegram_id' => '987', 'name' => 'Sokha', 'email' => null]);
 
@@ -167,7 +167,7 @@ test('telegram logs in when our clock is slightly behind', function () {
 
     $this->withSession(['state' => 'state', 'code_verifier' => 'verifier'])
         ->get(route('social-login.callback', ['provider' => 'telegram', 'code' => 'code', 'state' => 'state']))
-        ->assertRedirect(route('dashboard'));
+        ->assertRedirect(route('products.index'));
     $this->assertAuthenticated();
 });
 

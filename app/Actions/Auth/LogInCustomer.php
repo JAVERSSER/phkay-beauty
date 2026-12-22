@@ -18,6 +18,6 @@ class LogInCustomer
         Auth::guard('web')->login($user, remember: true);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard'));
+        return redirect()->intended(route('products.index'));
     }
 }

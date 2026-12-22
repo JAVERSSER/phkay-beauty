@@ -70,7 +70,7 @@ test('a phone whose browser says it is a computer uses the bot too', function ()
 });
 
 test('a new customer gets an account and the next login finds it again', function () {
-    $this->get(botLink(startOnPhone()))->assertRedirect(route('dashboard'));
+    $this->get(botLink(startOnPhone()))->assertRedirect(route('products.index'));
 
     $user = User::sole();
     $this->assertAuthenticatedAs($user);
@@ -132,7 +132,7 @@ test('the button logs in the browser that opens it, not the one that started', f
 
     // The customer's own browser, inside Telegram, opens the button.
     $this->flushSession();
-    $this->get($link)->assertRedirect(route('dashboard'));
+    $this->get($link)->assertRedirect(route('products.index'));
     $this->assertAuthenticated();
 });
 

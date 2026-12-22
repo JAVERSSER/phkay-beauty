@@ -49,7 +49,7 @@ test('a new phone gets an account and the next login finds it again', function (
     $this->get(route('phone-login.code'))->assertInertia(fn (Assert $page) => $page
         ->component('auth/phone-code')->where('phone', '+85512345678'));
 
-    $this->post(route('phone-login.verify'), ['code' => $code])->assertRedirect(route('dashboard'));
+    $this->post(route('phone-login.verify'), ['code' => $code])->assertRedirect(route('products.index'));
     $user = User::sole();
     $this->assertAuthenticatedAs($user);
     expect($user->only(['phone', 'name', 'email', 'password', 'is_admin']))
@@ -161,7 +161,7 @@ test('without a token phone login is closed, except on a developer computer', fu
 test('an admin account logs in to the shop only, not to the admin', function () {
     $user = User::factory()->admin()->withTwoFactor()->create(['phone' => '+85512345678']);
 
-    $this->post(route('phone-login.verify'), ['code' => codeFor('012345678')])->assertRedirect(route('dashboard'));
+    $this->post(route('phone-login.verify'), ['code' => codeFor('012345678')])->assertRedirect(route('products.index'));
     $this->assertAuthenticatedAs($user, 'web');
     $this->assertGuest('admin');
 });
@@ -181,7 +181,7 @@ test('the fake phone logs in with the fixed code and sends no message', function
     foreach (range(1, 2) as $ignored) {
         $this->post(route('phone-login.store'), ['phone' => '010 000 000'])->assertRedirect(route('phone-login.code'));
     }
-    $this->post(route('phone-login.verify'), ['code' => '123456'])->assertRedirect(route('dashboard'));
+    $this->post(route('phone-login.verify'), ['code' => '123456'])->assertRedirect(route('products.index'));
 
     $this->assertAuthenticated();
     Http::assertNothingSent();
