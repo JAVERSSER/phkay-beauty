@@ -84,3 +84,28 @@ test('admins can read and delete reviews, customers cannot', function () {
 
     expect(Review::count())->toBe(0);
 });
+
+test('admins see the most ordered products with their stars, without cancelled orders', function () {
+    $popular = delivered($buyer = User::factory()->create());
+    orderFor(User::factory()->create())->items()->update(['product_variant_id' => $popular->variants()->value('id'), 'quantity' => 3]);
+    Review::create(['product_id' => $popular->id, 'user_id' => $buyer->id, 'rating' => 2]);
+    $quiet = delivered(User::factory()->create());
+    $cancelled = orderFor(User::factory()->create());
+    $cancelled->update(['status' => OrderStatus::Cancelled]);
+    $cancelled->items()->update(['quantity' => 50]);
+    $old = orderFor(User::factory()->create());
+    $old->forceFill(['created_at' => now()->subDays(40)])->save();
+    $old->items()->update(['quantity' => 9]);
+
+    $this->actingAs(User::factory()->admin()->create());
+    $this->get(route('admin.reviews.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('period', 'all')
+        ->where('topProducts.0.sold', 9)
+        ->where('topProducts.1.id', $popular->id)->where('topProducts.1.sold', 5)
+        ->where('topProducts.1.rating', 2)->where('topProducts.1.reviews', 1)
+        ->where('topProducts.2.id', $quiet->id)->where('topProducts.2.rating', null)
+        ->has('topProducts', 3));
+    $this->get(route('admin.reviews.index', ['period' => '30']))->assertInertia(fn (Assert $page) => $page
+        ->where('period', '30')->where('topProducts.0.id', $popular->id)->has('topProducts', 2));
+    $this->get(route('admin.reviews.index', ['period' => 'nonsense']))->assertInertia(fn (Assert $page) => $page->where('period', 'all'));
+});
