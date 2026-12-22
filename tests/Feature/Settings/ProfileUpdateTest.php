@@ -82,8 +82,44 @@ class ProfileUpdateTest extends TestCase
 
         $this->patch(route('profile.update'), ['name' => 'Sokha', ...array_fill_keys(array_keys($details), '')])
             ->assertSessionHasNoErrors();
-        $this->assertNull($user->refresh()->birthday);
-        $this->assertNull($user->gender);
+        $this->assertNull($user->refresh()->gender);
+        $this->assertNull($user->nationality);
+    }
+
+    public function test_birthday_can_be_set_only_once()
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), ['name' => 'Sokha', 'birthday' => '2000-12-31'])
+            ->assertSessionHasNoErrors();
+
+        $this->patch(route('profile.update'), ['name' => 'Sokha', 'birthday' => '1999-01-01'])->assertSessionHasNoErrors();
+        $this->patch(route('profile.update'), ['name' => 'Sokha', 'birthday' => ''])->assertSessionHasNoErrors();
+
+        $this->assertSame('2000-12-31', $user->refresh()->birthday->toDateString());
+    }
+
+    public function test_saving_without_email_or_address_keeps_them()
+    {
+        $user = User::factory()->create(['email' => 'sokha@example.com', 'address' => '12 Street 100', 'city' => 'Kampot']);
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), ['name' => 'Sokha', 'gender' => 'Female'])
+            ->assertSessionHasNoErrors();
+
+        $user->refresh();
+        $this->assertSame('sokha@example.com', $user->email);
+        $this->assertSame('12 Street 100', $user->address);
+        $this->assertSame('Kampot', $user->city);
+    }
+
+    public function test_edit_details_page_is_displayed()
+    {
+        $this->actingAs(User::factory()->create())
+            ->get(route('profile.details'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('settings/edit-profile'));
     }
 
     public function test_wrong_details_are_refused()

@@ -17,8 +17,12 @@ void createInertiaApp({
         switch (true) {
             case name.startsWith('shop/'):
                 return ShopLayout;
-            case name === 'admin/orders/slip':
-                return null; // A sheet of paper for the parcel.
+            case [
+                'admin/orders/slip',
+                'admin/orders/slips',
+                'admin/orders/picking',
+            ].includes(name):
+                return null; // Sheets of paper to print.
             case name === 'auth/social-login':
                 return null; // Has its own full page design.
             case name.startsWith('auth/'):

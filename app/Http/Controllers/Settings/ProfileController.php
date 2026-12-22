@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Enums\Gender;
-use App\Enums\Province;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\UseAdminSession;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
@@ -24,8 +23,17 @@ class ProfileController extends Controller
         return Inertia::render('settings/profile', [
             'status' => $request->session()->get('status'),
             'hasPhoto' => $request->user()->uploadedPhoto() !== null,
+        ]);
+    }
+
+    /**
+     * Show the page where customers edit their details.
+     */
+    public function editDetails(Request $request): Response
+    {
+        return Inertia::render('settings/edit-profile', [
+            'hasPhoto' => $request->user()->uploadedPhoto() !== null,
             'genders' => array_column(Gender::cases(), 'value'),
-            'provinces' => array_column(Province::cases(), 'value'),
         ]);
     }
 

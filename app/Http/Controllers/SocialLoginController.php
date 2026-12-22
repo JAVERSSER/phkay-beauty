@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Actions\Auth\FindOrCreateCustomer;
 use App\Actions\Auth\LogInCustomer;
 use App\Enums\LoginProvider;
-use App\Services\Telegram\BotLogin;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Laravel\Socialite\Facades\Socialite;
@@ -14,7 +13,7 @@ use Throwable;
 
 class SocialLoginController extends Controller
 {
-    public function redirect(Request $request, LoginProvider $provider, BotLogin $botLogin): ProviderRedirect
+    public function redirect(Request $request, LoginProvider $provider): ProviderRedirect
     {
         if (! $provider->isConfigured()) {
             return $this->failed(__('This login is not available yet. Please try the other one.'));
@@ -27,15 +26,8 @@ class SocialLoginController extends Controller
 
         if ($request->getHttpHost() !== Request::create($shop)->getHttpHost() && ! $request->has('moved')) {
             return redirect()->away(rtrim($shop, '/').route('social-login.redirect', [
-                $provider, 'moved' => 1, ...($request->boolean('phone') ? ['phone' => 1] : []),
+                $provider, 'moved' => 1,
             ], absolute: false));
-        }
-
-        // Telegram's own page cannot always open the app on a phone.
-        if ($provider === LoginProvider::Telegram && $botLogin->suits($request)) {
-            $botLogin->start();
-
-            return to_route('telegram-login.code');
         }
 
         return Socialite::driver($provider->value)->redirect();

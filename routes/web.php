@@ -14,7 +14,6 @@ use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RoutineController;
 use App\Http\Controllers\SettlePaymentsController;
 use App\Http\Controllers\SocialLoginController;
-use App\Http\Controllers\TelegramBotLoginController;
 use App\Http\Controllers\TelegramWebhookController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -53,12 +52,6 @@ Route::middleware('guest')->prefix('login/phone')->name('phone-login.')->group(f
     Route::post('/', [PhoneLoginController::class, 'store'])->name('store');
     Route::get('code', [PhoneLoginController::class, 'code'])->name('code');
     Route::post('code', [PhoneLoginController::class, 'verify'])->middleware('throttle:20,1')->name('verify');
-});
-
-// Phones log in with Telegram here, starting at social-login.redirect.
-Route::middleware('guest')->prefix('login/telegram')->name('telegram-login.')->group(function () {
-    Route::get('/', [TelegramBotLoginController::class, 'code'])->name('code');
-    Route::get('{token}', [TelegramBotLoginController::class, 'link'])->middleware('throttle:20,1')->name('link');
 });
 
 // Called by Telegram's server, which has no session or CSRF token.
@@ -113,6 +106,10 @@ Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group
     Route::resource('categories', Admin\CategoryController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::patch('categories/{category}/move', [Admin\CategoryController::class, 'move'])->name('categories.move');
     Route::resource('expenses', Admin\ExpenseController::class)->only(['index', 'store', 'destroy']);
+    // Before the order routes, so that "slips" is not read as an order number.
+    Route::patch('orders/batch', [Admin\OrderBatchController::class, 'update'])->name('orders.batch');
+    Route::get('orders/slips', [Admin\OrderBatchController::class, 'slips'])->name('orders.slips');
+    Route::get('orders/picking', [Admin\OrderBatchController::class, 'picking'])->name('orders.picking');
     Route::resource('orders', Admin\OrderController::class)->only(['index', 'show', 'update']);
     Route::patch('orders/{order}/tracking', Admin\OrderTrackingController::class)->name('orders.tracking');
     Route::get('orders/{order}/slip', [Admin\OrderController::class, 'slip'])->name('orders.slip');

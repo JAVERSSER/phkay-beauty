@@ -30,7 +30,12 @@ $accountPages = function (string $verificationNotice): void {
 Route::redirect('settings', '/settings/profile');
 Route::redirect('admin/settings', '/admin/settings/profile');
 
-Route::middleware('auth')->group(fn () => $accountPages('verification.notice'));
+Route::middleware('auth')->group(function () use ($accountPages) {
+    $accountPages('verification.notice');
+
+    // Customers edit their details on a page of its own.
+    Route::get('settings/profile/details', [ProfileController::class, 'editDetails'])->name('profile.details');
+});
 
 Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group(function () use ($accountPages) {
     $accountPages('admin.verification.notice');

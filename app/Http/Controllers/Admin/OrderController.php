@@ -21,19 +21,32 @@ use Inertia\Response;
 
 class OrderController extends Controller
 {
+    /** The statuses that still need work from the shop, so the list opens on them. */
+    public const TO_DO = [OrderStatus::Pending, OrderStatus::Confirmed, OrderStatus::Packing];
+
     public function index(Request $request): Response
     {
+        // No status means the orders to do, and "all" means every order.
         $value = $request->query('status');
         $status = is_string($value) ? OrderStatus::tryFrom($value) : null;
+        $view = $status->value ?? ($value === 'all' ? 'all' : 'todo');
+        $statuses = match ($view) {
+            'all' => null,
+            'todo' => self::TO_DO,
+            default => [$status],
+        };
         $value = $request->query('q');
         $search = is_string($value) ? mb_substr(trim($value), 0, 100) : '';
+        // Work is done oldest first, so an order waiting longest is never pushed down.
+        $oldestFirst = $statuses !== null && array_diff(array_column($statuses, 'value'), array_column(self::TO_DO, 'value')) === [];
 
         $orders = Order::query()
-            ->when($status, fn ($query) => $query->where('status', $status))
+            ->when($statuses, fn ($query) => $query->whereIn('status', $statuses))
             ->when($search !== '', fn ($query) => $query->search($search))
+            ->with('payment:id,order_id,paid_at')
             ->withSum('items', 'quantity')
-            ->latest()
-            ->latest('id')
+            ->orderBy('created_at', $oldestFirst ? 'asc' : 'desc')
+            ->orderBy('id', $oldestFirst ? 'asc' : 'desc')
             ->paginate(20)
             ->withQueryString();
 
@@ -41,10 +54,16 @@ class OrderController extends Controller
             'orders' => $this->page($orders, fn (Order $order): array => $order->summary() + [
                 'name' => $order->name,
                 'city' => $order->city,
+                'payment' => match (true) {
+                    $order->payment === null => 'cash',
+                    $order->payment->paid_at !== null => 'paid',
+                    default => 'unpaid',
+                },
             ]),
             'counts' => Order::query()->when($search !== '', fn ($query) => $query->search($search))->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
             'statuses' => array_column(OrderStatus::cases(), 'value'),
-            'status' => $status,
+            'toDo' => array_column(self::TO_DO, 'value'),
+            'view' => $view,
             'q' => $search,
             'lowStock' => ProductVariant::query()->low()->count(),
         ]);
@@ -89,13 +108,7 @@ class OrderController extends Controller
             $changeStatus->handle($order, $status);
         }
 
-        match ($status) {
-            OrderStatus::Confirmed => $messages->confirmed($order),
-            OrderStatus::Shipped => $messages->shipped($order->refresh()),
-            OrderStatus::Delivered => $messages->delivered($order),
-            OrderStatus::Cancelled => $messages->cancelled($order->refresh()),
-            default => null,
-        };
+        $messages->statusChanged($order, $status);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Order #{$order->id} is now {$status->value}."]);
 

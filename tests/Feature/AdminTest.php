@@ -36,6 +36,9 @@ test('only admins can use the admin pages', function () {
         ['get', route('admin.orders.show', $order)],
         ['patch', route('admin.orders.update', $order)],
         ['patch', route('admin.orders.tracking', $order)],
+        ['patch', route('admin.orders.batch')],
+        ['get', route('admin.orders.slips', ['ids' => [$order->id]])],
+        ['get', route('admin.orders.picking', ['ids' => [$order->id]])],
         ['get', route('admin.reviews.index')],
         ['get', route('admin.products.index')],
         ['get', route('admin.products.create')],
@@ -93,8 +96,11 @@ test('admins can list, filter and open orders', function () {
     $cancelled->update(['status' => OrderStatus::Cancelled]);
     $this->actingAs(admin());
 
+    // The list opens on the orders still to do, so the cancelled one is under "all".
     $this->get(route('admin.orders.index'))->assertInertia(fn (Assert $page) => $page
-        ->component('admin/orders/index')->has('orders.data', 2)->where('counts.pending', 1));
+        ->component('admin/orders/index')->where('view', 'todo')->has('orders.data', 1)->where('counts.pending', 1));
+    $this->get(route('admin.orders.index', ['status' => 'all']))->assertInertia(fn (Assert $page) => $page
+        ->has('orders.data', 2)->where('orders.data.0.payment', 'cash'));
     $this->get(route('admin.orders.index', ['status' => 'cancelled']))->assertInertia(fn (Assert $page) => $page
         ->has('orders.data', 1)->where('orders.data.0.id', $cancelled->id));
     $this->get(route('admin.orders.show', $order))->assertInertia(fn (Assert $page) => $page

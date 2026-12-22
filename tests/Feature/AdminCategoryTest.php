@@ -159,7 +159,7 @@ test('the status counts follow the search', function () {
         ->get(route('admin.orders.index', ['q' => 'sophea', 'status' => 'pending']))
         ->assertInertia(fn (Assert $page) => $page
             ->where('counts.pending', 1)
-            ->where('status', 'pending')
+            ->where('view', 'pending')
             ->has('orders.data', 1));
 
     expect(Order::count())->toBe(2);

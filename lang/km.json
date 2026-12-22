@@ -359,5 +359,14 @@
     "You pay :total in cash when it arrives.": "អ្នកបង់ :total ជាសាច់ប្រាក់ពេលវាមកដល់។",
     "Sorry, your order #:id from :shop was cancelled.": "សូមអភ័យទោស ការបញ្ជាទិញ #:id របស់អ្នកពី :shop ត្រូវបានលុបចោល។",
     "You paid :total with ABA. We will give the money back to you.": "អ្នកបានបង់ :total តាម ABA។ យើងនឹងប្រគល់ប្រាក់នោះជូនអ្នកវិញ។",
-    "If you have questions, please contact the shop.": "ប្រសិនបើអ្នកមានសំណួរ សូមទាក់ទងហាង។"
+    "If you have questions, please contact the shop.": "ប្រសិនបើអ្នកមានសំណួរ សូមទាក់ទងហាង។",
+    "Used to suggest your number at checkout.": "ប្រើសម្រាប់ណែនាំលេខរបស់អ្នកពេលទូទាត់។",
+    "Select": "ជ្រើសរើស",
+    "Day": "ថ្ងៃ",
+    "Month": "ខែ",
+    "Year": "ឆ្នាំ",
+    "Select your country": "ជ្រើសរើសប្រទេសរបស់អ្នក",
+    "How the shop will contact you about your orders.": "របៀបដែលហាងនឹងទាក់ទងអ្នកអំពីការបញ្ជាទិញ។",
+    "You can only set this once — it unlocks birthday offers, so it cannot be changed afterwards.": "អ្នកអាចកំណត់វាបានតែម្តងប៉ុណ្ណោះ — វាបើកការផ្តល់ជូនថ្ងៃកំណើត ដូច្នេះមិនអាចប្តូរបាននៅពេលក្រោយទេ។",
+    "Your birthday is set and cannot be changed.": "ថ្ងៃខែឆ្នាំកំណើតរបស់អ្នកត្រូវបានកំណត់ ហើយមិនអាចប្តូរបានទេ។"
 }

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\Telegram\BotLogin;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -14,7 +13,7 @@ use Illuminate\Http\Request;
  */
 class TelegramWebhookController extends Controller
 {
-    public function __invoke(Request $request, BotLogin $botLogin): JsonResponse
+    public function __invoke(Request $request): JsonResponse
     {
         $secret = (string) config('services.telegram_bot.webhook_secret');
 
@@ -35,30 +34,16 @@ class TelegramWebhookController extends Controller
             ]);
         }
 
-        // Never in a group, where others could press the button.
+        // Only in private: customers log in on the shop, with Telegram's own login.
         if (! is_string($text) || ! is_int($id) || $request->input('message.chat.type') !== 'private'
-            || preg_match('/^\/start(?:\s+([A-Za-z0-9]{1,64}))?$/', trim($text), $matches) !== 1) {
+            || preg_match('/^\/start(?:\s.*)?$/', trim($text)) !== 1) {
             return response()->json(['ok' => true]);
         }
 
-        $link = isset($matches[1]) ? $botLogin->linkFor($matches[1], [
-            'id' => (string) $id,
-            'name' => trim($request->string('message.from.first_name').' '.$request->string('message.from.last_name')),
-            'username' => $request->input('message.from.username'),
-        ]) : null;
-
-        $answer = ['method' => 'sendMessage', 'chat_id' => $id];
-
-        if ($link === null) {
-            return response()->json([...$answer, 'text' => __('To log in, open the shop and press Continue with Telegram.')]);
-        }
-
         return response()->json([
-            ...$answer,
-            'text' => __("Tap Log in to log in to :shop.\n\nNever forward this message to anyone. If you did not try to log in, ignore it.", [
-                'shop' => config()->string('app.name'),
-            ]),
-            'reply_markup' => ['inline_keyboard' => [[['text' => __('Log in'), 'url' => $link]]]],
+            'method' => 'sendMessage',
+            'chat_id' => $id,
+            'text' => __('To log in, open the shop and press Continue with Telegram.'),
         ]);
     }
 }

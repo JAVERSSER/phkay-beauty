@@ -117,8 +117,13 @@ return [
             'sslmode' => env('DB_SSLMODE', 'prefer'),
             // Supabase's pooler (port 6543) may use another connection for each query,
             // so a statement prepared on one is missing on the next.
+            // DB_PERSISTENT keeps the connection open between requests. Opening one to a
+            // database far away (TLS, login) takes seconds, so this matters a lot there.
+            // Each PHP worker holds one open connection, so keep the worker count below
+            // the pooler's limit.
             'options' => extension_loaded('pdo_pgsql') ? [
                 Pgsql::ATTR_DISABLE_PREPARES => true,
+                PDO::ATTR_PERSISTENT => env('DB_PERSISTENT', false),
             ] : [],
         ],
 

@@ -2,6 +2,7 @@
 
 namespace App\Services\Telegram;
 
+use App\Enums\OrderStatus;
 use App\Models\Order;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -30,6 +31,18 @@ class CustomerMessages
             $location,
             __('See your order: :url', ['url' => route('orders.show', $order)], $locale),
         ]);
+    }
+
+    /** Tells the customer about the order's new status, when it is one they hear about. */
+    public function statusChanged(Order $order, OrderStatus $status): void
+    {
+        match ($status) {
+            OrderStatus::Confirmed => $this->confirmed($order),
+            OrderStatus::Shipped => $this->shipped($order->refresh()),
+            OrderStatus::Delivered => $this->delivered($order),
+            OrderStatus::Cancelled => $this->cancelled($order->refresh()),
+            default => null,
+        };
     }
 
     /** The shop accepted the order and starts preparing it. */

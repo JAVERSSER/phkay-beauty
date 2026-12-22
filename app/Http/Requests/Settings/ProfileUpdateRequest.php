@@ -40,7 +40,10 @@ class ProfileUpdateRequest extends FormRequest
             'address' => ['nullable', 'required_with:city', 'string', 'max:255'],
             'city' => ['nullable', 'required_with:address', Rule::enum(Province::class)],
             'gender' => ['nullable', Rule::enum(Gender::class)],
-            'birthday' => ['nullable', 'date_format:Y-m-d', 'after:1900-01-01', 'before:today'],
+            // It unlocks birthday offers, so it can be set only once.
+            'birthday' => $this->user()->birthday === null
+                ? ['nullable', 'date_format:Y-m-d', 'after:1900-01-01', 'before:today']
+                : ['exclude'],
             'nationality' => ['nullable', 'string', 'max:60'],
             'telegram_username' => ['nullable', 'string', 'regex:/^[A-Za-z][A-Za-z0-9_]{3,31}$/'],
         ];

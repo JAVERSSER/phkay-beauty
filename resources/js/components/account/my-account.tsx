@@ -1,7 +1,6 @@
 import { Link, router } from '@inertiajs/react';
-import { Check, ChevronLeft, Copy, Lock, LogOut } from 'lucide-react';
+import { Check, ChevronLeft, Copy, Lock, LogOut, Pencil } from 'lucide-react';
 import type { ReactNode } from 'react';
-import EditProfile from '@/components/account/edit-profile';
 import ProfilePhoto from '@/components/account/profile-photo';
 import LanguageSwitcher from '@/components/language-switcher';
 import { Button } from '@/components/ui/button';
@@ -10,6 +9,7 @@ import { useTranslation } from '@/hooks/use-translation';
 import { formatDay, formatMonth } from '@/lib/date';
 import type { TranslationKey } from '@/lib/translate';
 import { home, logout } from '@/routes';
+import { details } from '@/routes/profile';
 import { send } from '@/routes/verification';
 import type { User } from '@/types';
 
@@ -103,14 +103,10 @@ export default function MyAccount({
     user,
     status,
     hasPhoto,
-    genders,
-    provinces,
 }: {
     user: User;
     status?: string;
     hasPhoto: boolean;
-    genders: TranslationKey[];
-    provinces: TranslationKey[];
 }) {
     const { t, locale } = useTranslation();
     const city = user.city ? t(user.city as TranslationKey) : null;
@@ -130,15 +126,16 @@ export default function MyAccount({
 
             <div className="mt-6 grid gap-10 md:grid-cols-[15rem_1fr]">
                 <div className="flex flex-col items-center gap-4 self-start text-center">
-                    <ProfilePhoto user={user} hasPhoto={hasPhoto} />
+                    <ProfilePhoto user={user} hasPhoto={hasPhoto} readOnly />
                     <p className="max-w-full text-xl font-semibold wrap-anywhere">
                         {user.name}
                     </p>
-                    <EditProfile
-                        user={user}
-                        genders={genders}
-                        provinces={provinces}
-                    />
+                    <Button variant="outline" className="rounded-xl" asChild>
+                        <Link href={details()}>
+                            <Pencil aria-hidden="true" />
+                            {t('Edit profile')}
+                        </Link>
+                    </Button>
                 </div>
 
                 <div className="space-y-8">

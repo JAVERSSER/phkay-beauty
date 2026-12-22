@@ -55,7 +55,7 @@ return [
         'redirect' => '/auth/telegram/callback',
     ],
 
-    // The bot that sends login codes to people on a phone. Connect it with: php artisan telegram:connect
+    // Our bot, for the new order alerts. Connect it with: php artisan telegram:connect
     'telegram_bot' => [
         'username' => env('TELEGRAM_BOT_USERNAME'),
         // Proves that a message really comes from Telegram.

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { isInAppBrowser, isPhone } from '@/lib/browser';
+import { isInAppBrowser } from '@/lib/browser';
 import { home, privacy, terms } from '@/routes';
 import { store } from '@/routes/phone-login';
 import { redirect } from '@/routes/social-login';
@@ -65,12 +65,6 @@ export default function SocialLogin() {
         if (id === 'google' && isInAppBrowser()) {
             event.preventDefault();
             setNeedsBrowser(true);
-        }
-
-        // Some phone browsers tell the server they are a computer.
-        if (id === 'telegram' && isPhone()) {
-            event.preventDefault();
-            window.location.assign(redirect.url(id, { query: { phone: 1 } }));
         }
     }
 

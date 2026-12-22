@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useTranslation } from '@/hooks/use-translation';
-import type { TranslationKey } from '@/lib/translate';
 // The page below MyAccount is the admin's, under /admin.
 import { edit, update } from '@/routes/admin/profile';
 import { send } from '@/routes/admin/verification';
@@ -23,13 +22,9 @@ type PageProps = {
 export default function Profile({
     status,
     hasPhoto,
-    genders,
-    provinces,
 }: {
     status?: string;
     hasPhoto: boolean;
-    genders: TranslationKey[];
-    provinces: TranslationKey[];
 }) {
     const { t } = useTranslation();
     const { adminArea, auth } = usePage<PageProps>().props;
@@ -45,8 +40,6 @@ export default function Profile({
                     user={user}
                     status={status}
                     hasPhoto={hasPhoto}
-                    genders={genders}
-                    provinces={provinces}
                 />
             </>
         );
