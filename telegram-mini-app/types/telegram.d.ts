@@ -16,6 +16,9 @@ interface TelegramWebApp {
   version: string;
   ready(): void;
   expand(): void;
+  isVersionAtLeast(version: string): boolean;
+  isFullscreen: boolean;
+  requestFullscreen(): void;
 }
 
 interface Window {

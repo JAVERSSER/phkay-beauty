@@ -14,8 +14,15 @@ export default function Home() {
   useEffect(() => {
     const telegram = window.Telegram?.WebApp;
 
-    telegram?.ready();
-    telegram?.expand();
+    if (!telegram) return;
+
+    telegram.ready();
+    telegram.expand();
+
+    // Full screen needs Telegram 8.0 or newer. Older apps stay expanded.
+    if (telegram.isVersionAtLeast("8.0") && !telegram.isFullscreen) {
+      telegram.requestFullscreen();
+    }
   }, []);
 
   return (
