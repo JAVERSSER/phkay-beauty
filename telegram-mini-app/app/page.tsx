@@ -1,0 +1,35 @@
+"use client";
+
+import { useEffect, useSyncExternalStore } from "react";
+
+// The Telegram user never changes while the app is open, so there is nothing
+// to subscribe to. On the server there is no Telegram, so the user is null.
+const subscribe = () => () => {};
+const getUser = () => window.Telegram?.WebApp.initDataUnsafe.user ?? null;
+const getServerUser = () => null;
+
+export default function Home() {
+  const user = useSyncExternalStore(subscribe, getUser, getServerUser);
+
+  useEffect(() => {
+    const telegram = window.Telegram?.WebApp;
+
+    telegram?.ready();
+    telegram?.expand();
+  }, []);
+
+  return (
+    <main className="p-6">
+      <h1 className="text-2xl font-bold">My Telegram Mini App</h1>
+
+      {user ? (
+        <div>
+          <p>Welcome, {user.first_name}!</p>
+          <p>Telegram ID: {user.id}</p>
+        </div>
+      ) : (
+        <p>Open this application in Telegram.</p>
+      )}
+    </main>
+  );
+}
