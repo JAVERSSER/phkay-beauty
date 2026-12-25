@@ -1,9 +1,6 @@
 type TelegramWebApp = {
     ready(): void;
     expand(): void;
-    isVersionAtLeast(version: string): boolean;
-    isFullscreen: boolean;
-    requestFullscreen(): void;
 };
 
 declare global {
@@ -32,7 +29,7 @@ function openedInTelegram(): boolean {
     }
 }
 
-/** Fills the screen when the shop is opened from the Telegram bot. */
+/** Uses the full height of Telegram when the shop is opened from the bot. */
 export function initializeTelegram(): void {
     if (!openedInTelegram()) {
         return;
@@ -52,11 +49,6 @@ export function initializeTelegram(): void {
 
         telegram.ready();
         telegram.expand();
-
-        // Older Telegram apps have no full screen, and stay expanded.
-        if (telegram.isVersionAtLeast('8.0') && !telegram.isFullscreen) {
-            telegram.requestFullscreen();
-        }
     };
     document.head.append(script);
 }

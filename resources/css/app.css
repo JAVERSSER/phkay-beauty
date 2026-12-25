@@ -193,8 +193,8 @@
     }
 }
 
-/* In Telegram's full screen, the phone's notch and Telegram's own buttons lie
-   over the page. Telegram's script says how much room they need. */
+/* Inside Telegram, the phone's notch and Telegram's own buttons can lie over
+   the page. Telegram's script says how much room they need. */
 :root {
     --inset-top: calc(
         var(--tg-safe-area-inset-top, 0px) +

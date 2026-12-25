@@ -18,11 +18,6 @@ export default function Home() {
 
     telegram.ready();
     telegram.expand();
-
-    // Full screen needs Telegram 8.0 or newer. Older apps stay expanded.
-    if (telegram.isVersionAtLeast("8.0") && !telegram.isFullscreen) {
-      telegram.requestFullscreen();
-    }
   }, []);
 
   return (

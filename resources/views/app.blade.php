@@ -4,6 +4,25 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
+        {{-- Telegram opens the shop at half height. Ask for the full height now, without waiting for the rest of the page. --}}
+        <script>
+            (function() {
+                if (!window.location.hash.includes('tgWebAppVersion=')) {
+                    return;
+                }
+
+                try {
+                    if (window.TelegramWebviewProxy) {
+                        window.TelegramWebviewProxy.postEvent('web_app_expand', '{}');
+                    } else if (window.external && 'notify' in window.external) {
+                        window.external.notify(JSON.stringify({ eventType: 'web_app_expand', eventData: {} }));
+                    }
+                } catch (error) {
+                    // telegram.ts asks again.
+                }
+            })();
+        </script>
+
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>
             (function() {
