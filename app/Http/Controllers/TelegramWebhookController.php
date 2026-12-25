@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DeliveryCompany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -57,12 +58,46 @@ class TelegramWebhookController extends Controller
             ]);
         }
 
+        if (preg_match('/^\/delivery(?:@\w+)?$/i', trim($text)) === 1) {
+            return response()->json([
+                'method' => 'sendMessage',
+                'chat_id' => $id,
+                'text' => $this->deliveryText(),
+                'reply_markup' => $this->shopButton(),
+            ]);
+        }
+
         return response()->json([
             'method' => 'sendMessage',
             'chat_id' => $id,
-            'text' => "សូមស្វាគមន៍មកកាន់ Phkay Beauty! 🌸\nចុចប៊ូតុងខាងក្រោម ដើម្បីបើកហាង។\n\n/start — ចាប់ផ្តើម\n/myid — មើល Telegram ID\n/contact — ទំនាក់ទំនង",
-            // Opens the shop inside Telegram, which only takes https.
-            'reply_markup' => ['inline_keyboard' => [[['text' => '🛍️ ទិញឥឡូវនេះ', 'web_app' => ['url' => secure_url('/')]]]]],
+            'text' => "សូមស្វាគមន៍មកកាន់ Phkay Beauty! 🌸\nចុចប៊ូតុងខាងក្រោម ដើម្បីបើកហាង។\n\n/start — ចាប់ផ្តើម\n/myid — មើល Telegram ID\n/contact — ទំនាក់ទំនង\n/delivery — ថ្លៃដឹកជញ្ជូន",
+            'reply_markup' => $this->shopButton(),
         ]);
+    }
+
+    /** The same fees as at the checkout. */
+    private function deliveryText(): string
+    {
+        $price = fn (string $key): string => '$'.number_format(config()->integer("shop.delivery.{$key}") / 100, 2);
+
+        return implode("\n", [
+            '🚚 ថ្លៃដឹកជញ្ជូន',
+            "ភ្នំពេញ៖ {$price('fee_phnom_penh')}",
+            "តាមខេត្ត៖ {$price('fee_province')}",
+            '',
+            "🎁 ដឹកជញ្ជូនឥតគិតថ្លៃចាប់ពី {$price('free_from')} ឬទិញចាប់ពី ".config()->integer('shop.delivery.free_products').' មុខឡើងទៅ។',
+            '',
+            'ក្រុមហ៊ុនដឹកជញ្ជូន៖ '.implode(', ', array_column(DeliveryCompany::cases(), 'value')),
+        ]);
+    }
+
+    /**
+     * Opens the shop inside Telegram, which only takes https.
+     *
+     * @return array<string, mixed>
+     */
+    private function shopButton(): array
+    {
+        return ['inline_keyboard' => [[['text' => '🛍️ ទិញឥឡូវនេះ', 'web_app' => ['url' => secure_url('/')]]]]];
     }
 }

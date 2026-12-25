@@ -83,6 +83,16 @@ test('the bot tells customers how to contact the shop', function () {
         ->assertJsonPath('reply_markup.inline_keyboard.0.0.copy_text.text', '069297337');
 });
 
+test('the bot tells the delivery fees of the checkout', function () {
+    config(['shop.delivery' => ['free_from' => 2000, 'free_products' => 3, 'fee_phnom_penh' => 125, 'fee_province' => 275]]);
+
+    $reply = writeToBot('/delivery')->assertOk()
+        ->assertJson(['method' => 'sendMessage', 'chat_id' => 555])
+        ->assertJsonPath('reply_markup.inline_keyboard.0.0.web_app.url', secure_url('/'));
+
+    expect($reply->json('text'))->toContain('$1.25', '$2.75', '$20.00', ' 3 ', 'J&T Express, Virak Buntham');
+});
+
 test('the command connects the bot, but does not replace another address', function (string $old, bool $works) {
     Http::preventStrayRequests();
     Http::fake([
