@@ -20,7 +20,7 @@ export default function Home() {
 
   return (
     <main className="p-6">
-      <h1 className="text-2xl font-bold">My Telegram Mini App</h1>
+      <h1 className="text-2xl font-bold">Phkay Beauty</h1>
 
       {user ? (
         <div>
