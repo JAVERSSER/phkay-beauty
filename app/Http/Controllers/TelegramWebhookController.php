@@ -53,7 +53,7 @@ class TelegramWebhookController extends Controller
             'chat_id' => $id,
             'text' => "សូមស្វាគមន៍មកកាន់ Phkay Beauty! 🌸\nចុចប៊ូតុងខាងក្រោម ដើម្បីបើកហាង។\n\n/start — ចាប់ផ្តើម\n/myid — មើល Telegram ID",
             // Opens the shop inside Telegram, which only takes https.
-            'reply_markup' => ['inline_keyboard' => [[['text' => '🛍️ បើកហាង', 'web_app' => ['url' => secure_url('/')]]]]],
+            'reply_markup' => ['inline_keyboard' => [[['text' => '🛍️ ទិញឥឡូវនេះ', 'web_app' => ['url' => secure_url('/')]]]]],
         ]);
     }
 }
