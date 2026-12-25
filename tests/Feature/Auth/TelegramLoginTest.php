@@ -77,6 +77,12 @@ test('the bot tells customers their telegram id', function () {
         ->assertJsonPath('reply_markup.inline_keyboard.0.0.copy_text.text', '555');
 });
 
+test('the bot tells customers how to contact the shop', function () {
+    writeToBot('/contact')->assertOk()
+        ->assertJson(['method' => 'sendMessage', 'chat_id' => 555])
+        ->assertJsonPath('reply_markup.inline_keyboard.0.0.copy_text.text', '069297337');
+});
+
 test('the command connects the bot, but does not replace another address', function (string $old, bool $works) {
     Http::preventStrayRequests();
     Http::fake([

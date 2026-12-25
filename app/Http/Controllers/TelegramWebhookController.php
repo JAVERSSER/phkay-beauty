@@ -48,10 +48,19 @@ class TelegramWebhookController extends Controller
             ]);
         }
 
+        if (preg_match('/^\/contact(?:@\w+)?$/i', trim($text)) === 1) {
+            return response()->json([
+                'method' => 'sendMessage',
+                'chat_id' => $id,
+                'text' => "ទំនាក់ទំនង Phkay Beauty 🌸\nទូរស័ព្ទ៖ 069 297 337",
+                'reply_markup' => ['inline_keyboard' => [[['text' => 'ចម្លងលេខ', 'copy_text' => ['text' => '069297337']]]]],
+            ]);
+        }
+
         return response()->json([
             'method' => 'sendMessage',
             'chat_id' => $id,
-            'text' => "សូមស្វាគមន៍មកកាន់ Phkay Beauty! 🌸\nចុចប៊ូតុងខាងក្រោម ដើម្បីបើកហាង។\n\n/start — ចាប់ផ្តើម\n/myid — មើល Telegram ID",
+            'text' => "សូមស្វាគមន៍មកកាន់ Phkay Beauty! 🌸\nចុចប៊ូតុងខាងក្រោម ដើម្បីបើកហាង។\n\n/start — ចាប់ផ្តើម\n/myid — មើល Telegram ID\n/contact — ទំនាក់ទំនង",
             // Opens the shop inside Telegram, which only takes https.
             'reply_markup' => ['inline_keyboard' => [[['text' => '🛍️ ទិញឥឡូវនេះ', 'web_app' => ['url' => secure_url('/')]]]]],
         ]);
