@@ -67,10 +67,19 @@ class TelegramWebhookController extends Controller
             ]);
         }
 
+        if (preg_match('/^\/hours(?:@\w+)?$/i', trim($text)) === 1) {
+            return response()->json([
+                'method' => 'sendMessage',
+                'chat_id' => $id,
+                'text' => "🕗 ម៉ោងបើក\nច័ន្ទ – អាទិត្យ៖ 8:00 ព្រឹក – 8:00 យប់\n\n🛍️ អាចបញ្ជាទិញតាមអនឡាញបាន ២៤ ម៉ោង។",
+                'reply_markup' => $this->shopButton(),
+            ]);
+        }
+
         return response()->json([
             'method' => 'sendMessage',
             'chat_id' => $id,
-            'text' => "សូមស្វាគមន៍មកកាន់ Phkay Beauty! 🌸\nចុចប៊ូតុងខាងក្រោម ដើម្បីបើកហាង។\n\n/start — ចាប់ផ្តើម\n/myid — មើល Telegram ID\n/contact — ទំនាក់ទំនង\n/delivery — ថ្លៃដឹកជញ្ជូន",
+            'text' => "សូមស្វាគមន៍មកកាន់ Phkay Beauty! 🌸\nចុចប៊ូតុងខាងក្រោម ដើម្បីបើកហាង។\n\n/start — ចាប់ផ្តើម\n/myid — មើល Telegram ID\n/contact — ទំនាក់ទំនង\n/delivery — ថ្លៃដឹកជញ្ជូន\n/hours — ម៉ោងបើក",
             'reply_markup' => $this->shopButton(),
         ]);
     }

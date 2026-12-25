@@ -93,6 +93,14 @@ test('the bot tells the delivery fees of the checkout', function () {
     expect($reply->json('text'))->toContain('$1.25', '$2.75', '$20.00', ' 3 ', 'J&T Express, Virak Buntham');
 });
 
+test('the bot tells the opening hours', function () {
+    $reply = writeToBot('/hours')->assertOk()
+        ->assertJson(['method' => 'sendMessage', 'chat_id' => 555])
+        ->assertJsonPath('reply_markup.inline_keyboard.0.0.web_app.url', secure_url('/'));
+
+    expect($reply->json('text'))->toContain('8:00 ព្រឹក – 8:00 យប់');
+});
+
 test('the command connects the bot, but does not replace another address', function (string $old, bool $works) {
     Http::preventStrayRequests();
     Http::fake([
