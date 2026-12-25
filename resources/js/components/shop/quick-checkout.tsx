@@ -27,7 +27,7 @@ export function QuickCheckout() {
         <div
             // app.css looks for this, to move messages above the bar.
             data-quick-checkout
-            className="sticky bottom-[calc(4.25rem+1px)] z-30 border-t bg-background px-4 py-2 sm:bottom-0 sm:px-6 print:hidden"
+            className="sticky bottom-[calc(4.25rem+1px+var(--inset-bottom))] z-30 border-t bg-background px-4 py-2 sm:bottom-0 sm:px-6 print:hidden"
         >
             <div className="mx-auto flex max-w-xl gap-3">
                 <Button asChild className="h-14 flex-1 rounded-2xl text-lg">

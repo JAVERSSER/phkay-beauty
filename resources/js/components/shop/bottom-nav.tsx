@@ -75,7 +75,7 @@ export function BottomNav() {
     return (
         <nav
             aria-label={t('Bottom menu')}
-            className="fixed inset-x-0 bottom-0 z-40 border-t bg-background sm:hidden print:hidden"
+            className="fixed inset-x-0 bottom-0 z-40 border-t bg-background pb-(--inset-bottom) sm:hidden print:hidden"
         >
             <ul className="grid grid-cols-5 gap-0.5 px-1.5 py-1.5">
                 <li>

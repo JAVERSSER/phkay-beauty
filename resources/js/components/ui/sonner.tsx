@@ -14,10 +14,10 @@ function Toaster({ ...props }: ToasterProps) {
             position="bottom-right"
             // Keep messages above the quick checkout bar, and the bottom menu on phones.
             offset={{
-                bottom: 'calc(1.5rem + var(--quick-checkout-height, 0px))',
+                bottom: 'calc(1.5rem + var(--inset-bottom) + var(--quick-checkout-height, 0px))',
             }}
             mobileOffset={{
-                bottom: 'calc(5.5rem + var(--quick-checkout-height, 0px))',
+                bottom: 'calc(5.5rem + var(--inset-bottom) + var(--quick-checkout-height, 0px))',
             }}
             style={
                 {

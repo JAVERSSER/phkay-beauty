@@ -34,16 +34,26 @@ class TelegramWebhookController extends Controller
             ]);
         }
 
-        // Only in private: customers log in on the shop, with Telegram's own login.
-        if (! is_string($text) || ! is_int($id) || $request->input('message.chat.type') !== 'private'
-            || preg_match('/^\/start(?:\s.*)?$/', trim($text)) !== 1) {
+        // Only in private: Telegram does not allow buttons that open the shop in a group.
+        if (! is_string($text) || ! is_int($id) || $request->input('message.chat.type') !== 'private') {
             return response()->json(['ok' => true]);
+        }
+
+        if (preg_match('/^\/myid(?:@\w+)?$/i', trim($text)) === 1) {
+            return response()->json([
+                'method' => 'sendMessage',
+                'chat_id' => $id,
+                'text' => "Telegram ID របស់អ្នក៖ {$id}",
+                'reply_markup' => ['inline_keyboard' => [[['text' => 'ចម្លងលេខ', 'copy_text' => ['text' => (string) $id]]]]],
+            ]);
         }
 
         return response()->json([
             'method' => 'sendMessage',
             'chat_id' => $id,
-            'text' => __('To log in, open the shop and press Continue with Telegram.'),
+            'text' => "សូមស្វាគមន៍មកកាន់ Phkay Beauty! 🌸\nចុចប៊ូតុងខាងក្រោម ដើម្បីបើកហាង។\n\n/start — ចាប់ផ្តើម\n/myid — មើល Telegram ID",
+            // Opens the shop inside Telegram, which only takes https.
+            'reply_markup' => ['inline_keyboard' => [[['text' => '🛍️ បើកហាង', 'web_app' => ['url' => secure_url('/')]]]]],
         ]);
     }
 }

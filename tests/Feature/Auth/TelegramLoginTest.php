@@ -58,11 +58,23 @@ test('a customer from before learns the second id at the next web login', functi
 test('the webhook only believes telegram and only answers in private', function () {
     writeToBot('/start', secret: 'wrong')->assertNotFound();
     writeToBot('/start', chat: 'group')->assertOk()->assertExactJson(['ok' => true]);
-    writeToBot('hello')->assertOk()->assertExactJson(['ok' => true]);
-    writeToBot('/start abc')->assertOk()->assertJson(['method' => 'sendMessage', 'chat_id' => 555])->assertJsonMissingPath('reply_markup');
 
     config(['services.telegram_bot.webhook_secret' => '']);
     writeToBot('/start', secret: '')->assertNotFound();
+});
+
+test('the bot answers with a button that opens the shop', function (string $text) {
+    writeToBot($text)->assertOk()
+        ->assertJson(['method' => 'sendMessage', 'chat_id' => 555])
+        ->assertJsonPath('reply_markup.inline_keyboard.0.0.web_app.url', secure_url('/'));
+
+    expect(secure_url('/'))->toStartWith('https://');
+})->with(['/start', '/start abc', 'hello']);
+
+test('the bot tells customers their telegram id', function () {
+    writeToBot('/myid')->assertOk()
+        ->assertJson(['method' => 'sendMessage', 'chat_id' => 555])
+        ->assertJsonPath('reply_markup.inline_keyboard.0.0.copy_text.text', '555');
 });
 
 test('the command connects the bot, but does not replace another address', function (string $old, bool $works) {

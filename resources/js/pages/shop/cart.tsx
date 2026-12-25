@@ -235,7 +235,7 @@ export default function Cart({ lines: savedLines, delivery: rules }: Props) {
                               )}
                     </p>
                     {/* Stays in view while scrolling, above the bottom menu on phones. */}
-                    <div className="sticky bottom-[calc(4.25rem+1px)] z-30 -mx-4 mt-4 flex items-center justify-between gap-4 border-t bg-background px-4 py-3 sm:static sm:mx-0 sm:px-0 sm:py-4">
+                    <div className="sticky bottom-[calc(4.25rem+1px+var(--inset-bottom))] z-30 -mx-4 mt-4 flex items-center justify-between gap-4 border-t bg-background px-4 py-3 sm:static sm:mx-0 sm:px-0 sm:py-4">
                         <p className="text-lg">
                             {delivery.free ? t('Total') : t('Subtotal')}{' '}
                             <strong className="ml-2 text-2xl">
